@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tractor Nanban – Pay via UPI</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f5f9f2;
+      color: #171717;
+    }
+    .card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      max-width: 360px;
+      width: 90%;
+      text-align: center;
+    }
+    h2 { color: #267333; margin-top: 0; }
+    .amt { font-size: 28px; font-weight: 800; color: #25852d; margin: 12px 0; }
+    .btn {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 12px 24px;
+      background: #267333;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Tractor Nanban</h2>
+    <div id="payee"></div>
+    <div class="amt" id="amount"></div>
+    <a id="payBtn" class="btn" href="#">Open UPI App</a>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const pa = params.get("pa");
+    const am = params.get("am");
+    const pn = params.get("pn") || "Tractor Nanban";
+    if (pa) {
+      const upiUrl = "upi://pay?" + params.toString();
+      document.getElementById("payee").textContent = "Pay to: " + pn + " (" + pa + ")";
+      if (am) document.getElementById("amount").textContent = "₹ " + am;
+      document.getElementById("payBtn").href = upiUrl;
+      window.location.replace(upiUrl);
+    } else {
+      document.getElementById("payee").textContent = "Invalid payment link.";
+      document.getElementById("payBtn").style.display = "none";
+    }
+  </script>
+</body>
+</html>
+

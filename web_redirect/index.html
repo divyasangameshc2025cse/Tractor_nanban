@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tractor Nanban – UPI Payment</title>
+  <style>
+    :root {
+      --primary: #267333;
+      --primary-dark: #1b5e20;
+      --light-green: #dff0d2;
+      --text: #171717;
+      --muted: #616161;
+      --danger: #c62828;
+      --bg: #f4f8f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      border: 1px solid #e0e5dc;
+    }
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .header h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    .header p { margin: 4px 0 0; font-size: 12.5px; opacity: 0.9; }
+    .body { padding: 20px; }
+    .amount-box {
+      background: var(--light-green);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .amount-label { font-size: 12px; font-weight: 700; color: var(--primary-dark); text-transform: uppercase; }
+    .amount-value { font-size: 30px; font-weight: 800; color: var(--primary-dark); margin-top: 4px; }
+    .details {
+      border: 1px solid #e6ebe2;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #ececec;
+    }
+    .row:last-child { border-bottom: none; }
+    .label { color: var(--muted); }
+    .val { font-weight: 600; text-align: right; word-break: break-all; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      margin-bottom: 10px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .qr-section {
+      text-align: center;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #ececec;
+    }
+    .qr-section p { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    #qrCanvas { border: 6px solid #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .notice {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fff8e1;
+      color: #6d4c00;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .error-box {
+      padding: 16px;
+      border-radius: 10px;
+      background: #ffebee;
+      color: var(--danger);
+      font-weight: 600;
+      text-align: center;
+      font-size: 14px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>Tractor Nanban</h1>
+      <p>UPI Payment Redirect</p>
+    </div>
+    <div class="body">
+      <div id="errorView" class="error-box hidden"></div>
+
+      <div id="payView" class="hidden">
+        <div class="amount-box">
+          <div class="amount-label">Amount to Pay</div>
+          <div class="amount-value" id="dispAmount">₹ 0.00</div>
+        </div>
+
+        <div class="details">
+          <div class="row">
+            <span class="label">Receiver Name</span>
+            <span class="val" id="dispName">-</span>
+          </div>
+          <div class="row">
+            <span class="label">UPI ID</span>
+            <span class="val" id="dispUpi">-</span>
+          </div>
+          <div class="row" id="rowNote">
+            <span class="label">Description</span>
+            <span class="val" id="dispNote">-</span>
+          </div>
+          <div class="row" id="rowRef">
+            <span class="label">Reference</span>
+            <span class="val" id="dispRef">-</span>
+          </div>
+        </div>
+
+        <a id="openUpiBtn" class="btn btn-primary" href="#">OPEN UPI APP</a>
+        <button id="copyUpiBtn" type="button" class="btn btn-secondary">Copy UPI ID</button>
+
+        <div id="fallbackBox" class="notice hidden">
+          If a UPI app did not open automatically, tap <strong>OPEN UPI APP</strong> again,
+          scan the QR code below using GPay / PhonePe / Paytm / BHIM, or copy the UPI ID above.
+        </div>
+
+        <div class="qr-section">
+          <p>Or scan this QR code with any UPI app</p>
+          <canvas id="qrCanvas" width="180" height="180"></canvas>
+        </div>
+
+        <div class="notice">
+          Opening a UPI app does not confirm payment completion. Complete the transfer in your
+          UPI app and record the payment in Tractor Nanban.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal self-contained QR Code generator (no external network/API dependencies) -->
+  <script>
+    const QR = (() => {
+      // Compact QR Byte-mode encoder (versions 1-10, ECC level M)
+      const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+      let v = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = v; LOG[v] = i;
+        v = (v << 1) ^ (v & 128 ? 0x11d : 0);
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      const mul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+      const polyMul = (p, q) => {
+        const r = new Uint8Array(p.length + q.length - 1);
+        for (let i = 0; i < p.length; i++)
+          for (let j = 0; j < q.length; j++) r[i + j] ^= mul(p[i], q[j]);
+        return r;
+      };
+      const rsGen = (n) => {
+        let g = new Uint8Array([1]);
+        for (let i = 0; i < n; i++) g = polyMul(g, new Uint8Array([1, EXP[i]]));
+        return g;
+      };
+      const rsRem = (data, ecLen) => {
+        const gen = rsGen(ecLen);
+        const buf = new Uint8Array(data.length + ecLen);
+        buf.set(data);
+        for (let i = 0; i < data.length; i++) {
+          const c = buf[i];
+          if (c) for (let j = 0; j < gen.length; j++) buf[i + j] ^= mul(gen[j], c);
+        }
+        return buf.slice(data.length);
+      };
+
+      // Version capacities (ECC M): [ver, totalDataBytes, ecBytesPerBlock, blocks]
+      const SPECS = [
+        [1, 16, 10, 1], [2, 28, 16, 1], [3, 44, 26, 1], [4, 64, 18, 2],
+        [5, 86, 24, 2], [6, 108, 16, 4], [7, 124, 18, 4], [8, 154, 22, 4],
+        [9, 182, 22, 5], [10, 216, 26, 5], [11, 254, 30, 5], [12, 290, 22, 8]
+      ];
+      const ALIGN = [
+        [], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+        [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58]
+      ];
+
+      function encode(text) {
+        const bytes = new TextEncoder().encode(text);
+        let spec = null;
+        for (const s of SPECS) {
+          const headerBytes = s[0] >= 10 ? 3 : 2;
+          if (bytes.length + headerBytes <= s[1]) { spec = s; break; }
+        }
+        if (!spec) return null;
+        const [ver, dataCap, ecPerBlock, numBlocks] = spec;
+        const size = 17 + ver * 4;
+
+        // Bit stream
+        const bits = [];
+        const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        pushBits(0b0100, 4); // Byte mode
+        pushBits(bytes.length, ver >= 10 ? 16 : 8);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = dataCap * 8;
+        for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+        let padToggle = 0;
+        while (bits.length < maxBits) {
+          pushBits(padToggle++ % 2 === 0 ? 0xec : 0x11, 8);
+        }
+
+        const dataBytes = new Uint8Array(dataCap);
+        for (let i = 0; i < dataCap; i++) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+          dataBytes[i] = b;
+        }
+
+        const shortBlockLen = Math.floor(dataCap / numBlocks);
+        const longBlocks = dataCap % numBlocks;
+        const blocks = [], ecBlocks = [];
+        let offset = 0;
+        for (let b = 0; b < numBlocks; b++) {
+          const len = shortBlockLen + (b >= numBlocks - longBlocks ? 1 : 0);
+          const slice = dataBytes.slice(offset, offset + len);
+          offset += len;
+          blocks.push(slice);
+          ecBlocks.push(rsRem(slice, ecPerBlock));
+        }
+
+        const finalBytes = [];
+        const maxBlockLen = shortBlockLen + (longBlocks > 0 ? 1 : 0);
+        for (let i = 0; i < maxBlockLen; i++)
+          for (const bl of blocks) if (i < bl.length) finalBytes.push(bl[i]);
+        for (let i = 0; i < ecPerBlock; i++)
+          for (const ec of ecBlocks) finalBytes.push(ec[i]);
+
+        // Matrix setup
+        const mat = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const res = Array.from({ length: size }, () => new Uint8Array(size));
+        const setMod = (r, c, val, reserve = true) => {
+          mat[r][c] = val ? 1 : 0;
+          if (reserve) res[r][c] = 1;
+        };
+        const finder = (r0, c0) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= size || c < 0 || c >= size) continue;
+              const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+                (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+              setMod(r, c, on);
+            }
+          }
+        };
+        finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+
+        for (let i = 8; i < size - 8; i++) {
+          setMod(6, i, i % 2 === 0);
+          setMod(i, 6, i % 2 === 0);
+        }
+        const al = ALIGN[ver];
+        for (const r0 of al) {
+          for (const c0 of al) {
+            if (res[r0][c0]) continue;
+            for (let dr = -2; dr <= 2; dr++)
+              for (let dc = -2; dc <= 2; dc++)
+                setMod(r0 + dr, c0 + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+          }
+        }
+        setMod(size - 8, 8, 1);
+
+        // Reserve format info
+        for (let i = 0; i < 9; i++) {
+          if (!res[8][i]) res[8][i] = 1;
+          if (!res[i][8]) res[i][8] = 1;
+        }
+        for (let i = 0; i < 8; i++) {
+          if (!res[8][size - 1 - i]) res[8][size - 1 - i] = 1;
+          if (!res[size - 1 - i][8]) res[size - 1 - i][8] = 1;
+        }
+
+        // Place data bits (mask 0: (r + c) % 2 === 0)
+        const bitStream = [];
+        for (const b of finalBytes) for (let i = 7; i >= 0; i--) bitStream.push((b >> i) & 1);
+        let bi = 0, up = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < size; i++) {
+            const r = up ? size - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!res[r][c]) {
+                const bit = bi < bitStream.length ? bitStream[bi++] : 0;
+                mat[r][c] = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+              }
+            }
+          }
+          up = !up;
+        }
+
+        // Format info for ECC M (00) + Mask 0 (000) => 101010000010010
+        const fmt = 0b101010000010010;
+        const coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        for (let i = 0; i < 15; i++) {
+          const b = (fmt >> (14 - i)) & 1;
+          mat[coords1[i][0]][coords1[i][1]] = b;
+          if (i < 8) mat[size - 1 - i][8] = b;
+          else mat[8][size - 15 + i] = b;
+        }
+        return mat;
+      }
+
+      function draw(canvas, text) {
+        const mat = encode(text);
+        if (!mat) return false;
+        const ctx = canvas.getContext("2d");
+        const size = mat.length;
+        const scale = Math.floor(canvas.width / size);
+        const pad = Math.floor((canvas.width - scale * size) / 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#171717";
+        for (let r = 0; r < size; r++)
+          for (let c = 0; c < size; c++)
+            if (mat[r][c] === 1) ctx.fillRect(pad + c * scale, pad + r * scale, scale, scale);
+        return true;
+      }
+
+      return { draw };
+    })();
+
+    (function init() {
+      const errorView = document.getElementById("errorView");
+      const payView = document.getElementById("payView");
+
+      function showError(msg) {
+        errorView.textContent = msg;
+        errorView.classList.remove("hidden");
+      }
+
+      const pageUrl = new URL(window.location.href);
+      const rawUpi = pageUrl.searchParams.get("upi");
+      if (!rawUpi) {
+        showError("Missing UPI payment details in link.");
+        return;
+      }
+
+      let upiUri = rawUpi.trim();
+      if (!upiUri.toLowerCase().startsWith("upi://pay?")) {
+        showError("Unsupported or invalid payment URI scheme. Expected upi://pay?...");
+        return;
+      }
+
+      const queryIndex = upiUri.indexOf("?");
+      const upiParams = new URLSearchParams(upiUri.slice(queryIndex + 1));
+      const pa = (upiParams.get("pa") || "").trim();
+      const pn = (upiParams.get("pn") || "Tractor Nanban").trim();
+      const am = (upiParams.get("am") || "").trim();
+      const cu = (upiParams.get("cu") || "INR").trim();
+      const tn = (upiParams.get("tn") || "").trim();
+      const tr = (upiParams.get("tr") || "").trim();
+
+      if (!pa || !pa.includes("@")) {
+        showError("Invalid receiver UPI ID in payment link.");
+        return;
+      }
+
+      document.getElementById("dispAmount").textContent = am ? `${cu === "INR" ? "₹" : cu} ${am}` : "Enter in App";
+      document.getElementById("dispName").textContent = pn;
+      document.getElementById("dispUpi").textContent = pa;
+
+      if (tn) {
+        document.getElementById("dispNote").textContent = tn;
+      } else {
+        document.getElementById("rowNote").classList.add("hidden");
+      }
+      if (tr) {
+        document.getElementById("dispRef").textContent = tr;
+      } else {
+        document.getElementById("rowRef").classList.add("hidden");
+      }
+
+      const openBtn = document.getElementById("openUpiBtn");
+      openBtn.href = upiUri;
+      openBtn.addEventListener("click", () => {
+        setTimeout(() => {
+          document.getElementById("fallbackBox").classList.remove("hidden");
+        }, 1200);
+      });
+
+      const copyBtn = document.getElementById("copyUpiBtn");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(pa);
+          copyBtn.textContent = "Copied UPI ID!";
+          setTimeout(() => { copyBtn.textContent = "Copy UPI ID"; }, 2000);
+        } catch (_) {
+          prompt("Copy UPI ID:", pa);
+        }
+      });
+
+      QR.draw(document.getElementById("qrCanvas"), upiUri);
+      payView.classList.remove("hidden");
+    })();
+  </script>
+</body>
+</html>
+
