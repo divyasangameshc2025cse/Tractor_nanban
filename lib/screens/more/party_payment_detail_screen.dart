@@ -120,11 +120,14 @@ class _PartyPaymentDetailScreenState extends State<PartyPaymentDetailScreen> {
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () async {
+                    final now = DateTime.now();
+                    final today = DateTime(now.year, now.month, now.day);
+                    final initial = paymentDate.isAfter(today) ? today : paymentDate;
                     final picked = await showDatePicker(
                       context: ctx,
-                      initialDate: paymentDate,
+                      initialDate: initial,
                       firstDate: DateTime(2020),
-                      lastDate: DateTime(2100),
+                      lastDate: today,
                     );
                     if (picked != null) {
                       setDialogState(() => paymentDate = picked);
@@ -138,12 +141,16 @@ class _PartyPaymentDetailScreenState extends State<PartyPaymentDetailScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
+              onPressed: () {
+                FocusScope.of(ctx).unfocus();
+                Navigator.of(ctx).pop(false);
+              },
               child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () {
                 if (formKey.currentState!.validate()) {
+                  FocusScope.of(ctx).unfocus();
                   Navigator.of(ctx).pop(true);
                 }
               },
@@ -173,7 +180,9 @@ class _PartyPaymentDetailScreenState extends State<PartyPaymentDetailScreen> {
         );
       }
     }
-    amountCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      amountCtrl.dispose();
+    });
   }
 
   @override

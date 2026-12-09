@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../providers/app_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../backup_restore/backup_restore_screen.dart';
-import '../invoice/tally_party_screen.dart';
 import 'about_screen.dart';
 import 'notifications_screen.dart';
 import 'payment_status_screen.dart';
+import 'profile_screen.dart';
 import 'settings_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -50,26 +51,32 @@ class MoreScreen extends StatelessWidget {
                   subtitle: s.paymentStatusSub,
                   highlight: true,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PaymentStatusScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PaymentStatusScreen(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 _MoreMenuCard(
                   icon: Icons.notifications_rounded,
                   title: s.notifications,
-                  subtitle: unread > 0 ? '$unread unread updates' : s.notificationsSub,
+                  subtitle: unread > 0
+                      ? '$unread unread updates'
+                      : s.notificationsSub,
                   badgeCount: unread,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 _MoreMenuCard(
-                  icon: Icons.fact_check_rounded,
-                  title: s.tallyTitle,
-                  subtitle: s.tallySub,
+                  icon: Icons.person_rounded,
+                  title: 'Profile',
+                  subtitle: 'Name, company & photo for invoices',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const TallyPartyScreen()),
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -96,7 +103,9 @@ class MoreScreen extends StatelessWidget {
                   title: s.backupRestore,
                   subtitle: s.backupRestoreSub,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const BackupRestoreScreen(),
+                    ),
                   ),
                 ),
               ],
@@ -201,4 +210,3 @@ class _MoreMenuCard extends StatelessWidget {
     );
   }
 }
-

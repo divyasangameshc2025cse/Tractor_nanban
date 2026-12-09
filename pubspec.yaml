@@ -1,7 +1,7 @@
 name: tractor_nanban
-description: "A new Flutter project."
+description: "Application help the Farmer to store there payment history and generate the invoice for the payment"
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.2.0+5
 
 environment:
   sdk: ^3.14.0

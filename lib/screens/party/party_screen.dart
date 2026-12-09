@@ -86,18 +86,23 @@ class _PartyScreenState extends State<PartyScreen> {
         actions: [
           TextButton(
             onPressed: () async {
+              FocusScope.of(ctx).unfocus();
               Navigator.of(ctx).pop(false);
               await _confirmDeleteOrArchive(party);
             },
             child: const Text('Archive / Delete', style: TextStyle(color: AppColors.pendingRed)),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () {
+              FocusScope.of(ctx).unfocus();
+              Navigator.of(ctx).pop(false);
+            },
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
               if (editKey.currentState!.validate()) {
+                FocusScope.of(ctx).unfocus();
                 Navigator.of(ctx).pop(true);
               }
             },
@@ -114,8 +119,10 @@ class _PartyScreenState extends State<PartyScreen> {
             reference: refCtrl.text.trim(),
           );
     }
-    nameCtrl.dispose();
-    refCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameCtrl.dispose();
+      refCtrl.dispose();
+    });
   }
 
   Future<void> _confirmDeleteOrArchive(PartyModel party) async {

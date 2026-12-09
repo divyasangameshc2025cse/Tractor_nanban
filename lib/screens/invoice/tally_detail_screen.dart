@@ -119,11 +119,14 @@ class _TallyDetailScreenState extends State<TallyDetailScreen> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
+                  final now = DateTime.now();
+                  final today = DateTime(now.year, now.month, now.day);
+                  final initial = paymentDate.isAfter(today) ? today : paymentDate;
                   final picked = await showDatePicker(
                     context: ctx,
-                    initialDate: paymentDate,
+                    initialDate: initial,
                     firstDate: DateTime(2020),
-                    lastDate: DateTime(2100),
+                    lastDate: today,
                   );
                   if (picked != null) {
                     setDialogState(() => paymentDate = picked);

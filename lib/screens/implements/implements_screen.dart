@@ -109,18 +109,23 @@ class _ImplementsScreenState extends State<ImplementsScreen> {
         actions: [
           TextButton(
             onPressed: () async {
+              FocusScope.of(ctx).unfocus();
               Navigator.of(ctx).pop(false);
               await _confirmDelete(item);
             },
             child: const Text('Delete', style: TextStyle(color: AppColors.pendingRed)),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () {
+              FocusScope.of(ctx).unfocus();
+              Navigator.of(ctx).pop(false);
+            },
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () {
               if (editKey.currentState!.validate()) {
+                FocusScope.of(ctx).unfocus();
                 Navigator.of(ctx).pop(true);
               }
             },
@@ -138,8 +143,10 @@ class _ImplementsScreenState extends State<ImplementsScreen> {
             hourlyRatePaise: ratePaise,
           );
     }
-    nameCtrl.dispose();
-    rateCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameCtrl.dispose();
+      rateCtrl.dispose();
+    });
   }
 
   Future<void> _confirmDelete(ImplementModel item) async {

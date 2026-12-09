@@ -42,6 +42,7 @@ class _MainShellState extends State<MainShell> {
             if (didPop) return;
             final currentNav = _navigatorKeys[currentIndex].currentState;
             if (currentNav != null && currentNav.canPop()) {
+              FocusManager.instance.primaryFocus?.unfocus();
               currentNav.pop();
               return;
             }

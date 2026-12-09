@@ -179,14 +179,19 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(null),
+              onPressed: () {
+                FocusScope.of(ctx).unfocus();
+                Navigator.of(ctx).pop(null);
+              },
               child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () {
                 if (!usePassword) {
+                  FocusScope.of(ctx).unfocus();
                   Navigator.of(ctx).pop('');
                 } else if (formKey.currentState!.validate()) {
+                  FocusScope.of(ctx).unfocus();
                   Navigator.of(ctx).pop(passCtrl.text);
                 }
               },
@@ -197,8 +202,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       ),
     );
 
-    passCtrl.dispose();
-    confirmCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      passCtrl.dispose();
+      confirmCtrl.dispose();
+    });
     return res;
   }
 
@@ -269,15 +276,26 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(null), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              FocusScope.of(ctx).unfocus();
+              Navigator.of(ctx).pop(null);
+            },
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            onPressed: () {
+              FocusScope.of(ctx).unfocus();
+              Navigator.of(ctx).pop(ctrl.text);
+            },
             child: const Text('Unlock'),
           ),
         ],
       ),
     );
-    ctrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      ctrl.dispose();
+    });
     return res;
   }
 

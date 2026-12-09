@@ -227,8 +227,20 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-            ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save')),
+            TextButton(
+              onPressed: () {
+                FocusScope.of(ctx).unfocus();
+                Navigator.of(ctx).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                FocusScope.of(ctx).unfocus();
+                Navigator.of(ctx).pop(true);
+              },
+              child: const Text('Save'),
+            ),
           ],
         ),
       );
@@ -243,8 +255,10 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
               );
         }
       }
-      hrsCtrl.dispose();
-      minsCtrl.dispose();
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        hrsCtrl.dispose();
+        minsCtrl.dispose();
+      });
     } else {
       final purposeCtrl = TextEditingController(text: work.purpose ?? work.displayWorkName);
       final tripsCtrl = TextEditingController(text: (work.tripCount ?? 1).toString());
@@ -276,8 +290,20 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-            ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save')),
+            TextButton(
+              onPressed: () {
+                FocusScope.of(ctx).unfocus();
+                Navigator.of(ctx).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                FocusScope.of(ctx).unfocus();
+                Navigator.of(ctx).pop(true);
+              },
+              child: const Text('Save'),
+            ),
           ],
         ),
       );
@@ -297,9 +323,11 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
               );
         }
       }
-      purposeCtrl.dispose();
-      tripsCtrl.dispose();
-      rateCtrl.dispose();
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        purposeCtrl.dispose();
+        tripsCtrl.dispose();
+        rateCtrl.dispose();
+      });
     }
   }
 

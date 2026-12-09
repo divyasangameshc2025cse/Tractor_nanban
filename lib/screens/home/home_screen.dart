@@ -8,6 +8,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/utils/formatters.dart';
 import '../../providers/app_provider.dart';
 import '../../widgets/custom_app_bar.dart';
+import '../more/profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -35,9 +36,11 @@ class HomeScreen extends StatelessWidget {
                   ),
                 )
               : const Icon(Icons.account_circle_outlined, color: Colors.white, size: 28),
-          tooltip: 'Settings & Profile',
+          tooltip: 'Profile',
           onPressed: () {
-            context.read<AppProvider>().setTabIndex(4);
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
           },
         ),
       ),
