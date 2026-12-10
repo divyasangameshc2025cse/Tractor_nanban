@@ -28,7 +28,7 @@ class AppConstants {
   static const String keyUpiPayeeName = 'gpay_payee_name';
   static const String keyUpiRedirectUrl = 'upi_redirect_url';
   static const String defaultUpiRedirectUrl =
-      'https://divyasangameshc2025cse.github.io/payment_gateway/';
+      'https://tractornanban.github.io/TN-Payment-Gateway/';
   static const String keyLanguageCode = 'language_code';
   static const String keyProfileName = 'profile_name';
   static const String keyProfileCompanyName = 'profile_company_name';

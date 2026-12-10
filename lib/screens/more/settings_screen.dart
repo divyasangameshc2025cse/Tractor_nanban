@@ -93,86 +93,6 @@ class SettingsScreen extends StatelessWidget {
     });
   }
 
-  Future<void> _showRedirectUrlDialog(BuildContext context, AppProvider provider) async {
-    final redirectCtrl = TextEditingController(text: provider.upiRedirectUrl);
-    final formKey = GlobalKey<FormState>();
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('PDF Link Redirect URL', style: TextStyle(fontWeight: FontWeight.w700)),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: redirectCtrl,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  labelText: 'PDF Link Redirect URL (Optional)',
-                  hintText: 'https://yoursite.com/pay.html',
-                ),
-                validator: (v) {
-                  final text = v?.trim() ?? '';
-                  if (text.isNotEmpty &&
-                      !text.startsWith('https://') &&
-                      !text.startsWith('http://')) {
-                    return 'Must start with https:// or http://';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'QR always works offline. Setting an https:// redirect URL makes the PDF hyperlink clickable in Google Drive & Mi PDF Viewer.',
-                style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              FocusScope.of(ctx).unfocus();
-              Navigator.of(ctx).pop(false);
-            },
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                FocusScope.of(ctx).unfocus();
-                Navigator.of(ctx).pop(true);
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-
-    if (saved == true) {
-      await provider.setUpiSettings(
-        upiId: provider.upiId,
-        payeeName: provider.upiPayeeName,
-        redirectUrl: redirectCtrl.text,
-      );
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('PDF Link Redirect URL saved'),
-            backgroundColor: AppColors.primaryGreen,
-          ),
-        );
-      }
-    }
-    Future<void>.delayed(const Duration(milliseconds: 350), () {
-      redirectCtrl.dispose();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -255,20 +175,6 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _showUpiDialog(context, provider),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.link_rounded, color: AppColors.primaryGreen),
-                    title: Text(s.pdfRedirectUrl),
-                    subtitle: Text(
-                      provider.upiRedirectUrl.isEmpty
-                          ? s.tapToSetRedirectUrl
-                          : provider.upiRedirectUrl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _showRedirectUrlDialog(context, provider),
                   ),
                 ],
               ),

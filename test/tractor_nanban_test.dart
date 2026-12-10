@@ -212,10 +212,10 @@ void main() {
 
       final httpsLink = PdfService.buildPdfHyperlinkUri(
         upiUri: upiUri,
-        redirectUrl: 'https://divyasangameshc2025cse.github.io/payment_gateway/',
+        redirectUrl: 'https://tractornanban.github.io/TN-Payment-Gateway/',
       );
       expect(
-        httpsLink.startsWith('https://divyasangameshc2025cse.github.io/payment_gateway/?upi='),
+        httpsLink.startsWith('https://tractornanban.github.io/TN-Payment-Gateway/?upi='),
         isTrue,
       );
       final decodedUpi = Uri.parse(httpsLink).queryParameters['upi'];

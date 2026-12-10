@@ -114,7 +114,6 @@ class AppProvider extends ChangeNotifier {
   String? _lastBackupFile;
   String _upiId = '';
   String _upiPayeeName = AppConstants.appName;
-  String _upiRedirectUrl = AppConstants.defaultUpiRedirectUrl;
   String _languageCode = 'en';
   String _profileName = '';
   String _profileCompanyName = '';
@@ -131,7 +130,7 @@ class AppProvider extends ChangeNotifier {
   String? get lastBackupFile => _lastBackupFile;
   String get upiId => _upiId;
   String get upiPayeeName => _upiPayeeName;
-  String get upiRedirectUrl => _upiRedirectUrl;
+  String get upiRedirectUrl => AppConstants.defaultUpiRedirectUrl;
   String get languageCode => _languageCode;
   String get profileName => _profileName;
   String get profileCompanyName => _profileCompanyName;
@@ -188,7 +187,6 @@ class AppProvider extends ChangeNotifier {
     _lastBackupFile = results[3] as String?;
     _upiId = (results[4] as String?) ?? '';
     _upiPayeeName = results[5] as String;
-    _upiRedirectUrl = results[6] as String;
     _languageCode = results[7] as String;
     _profileName = results[8] as String;
     _profileCompanyName = results[9] as String;
@@ -642,15 +640,10 @@ class AppProvider extends ChangeNotifier {
   }) async {
     final cleanUpi = upiId.trim();
     final cleanName = payeeName.trim().isEmpty ? AppConstants.appName : payeeName.trim();
-    final cleanRedirect = (redirectUrl == null || redirectUrl.trim().isEmpty)
-        ? AppConstants.defaultUpiRedirectUrl
-        : redirectUrl.trim();
     await settings.setUpiId(cleanUpi);
     await settings.setUpiPayeeName(cleanName);
-    await settings.setUpiRedirectUrl(cleanRedirect);
     _upiId = cleanUpi;
     _upiPayeeName = cleanName;
-    _upiRedirectUrl = cleanRedirect;
     notifyListeners();
   }
 
