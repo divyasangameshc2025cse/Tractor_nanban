@@ -14,6 +14,9 @@ import '../models/invoice_model.dart';
 import '../models/payment_model.dart';
 
 class PdfService {
+  static const MethodChannel _upiChannel = MethodChannel('tractor_nanban/upi');
+  static final RegExp _nonAlphaNum = RegExp(r'[^A-Za-z0-9]');
+  static final RegExp _unsafeFileChars = RegExp(r'[\\/:*?"<>|]');
   static const PdfColor _primaryGreen = PdfColor.fromInt(0xFF267333);
   static const PdfColor _lightGreen = PdfColor.fromInt(0xFFDFF0D2);
   static const PdfColor _darkText = PdfColor.fromInt(0xFF171717);
@@ -25,16 +28,34 @@ class PdfService {
     final dateStr = Formatters.formatDate(invDate, pattern: safeDateFormat);
     final safeParty = invoice.partyNameSnapshot
         .trim()
-        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+        .replaceAll(_unsafeFileChars, '_');
     final safeInvId = invoice.invoiceNumber
         .trim()
-        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+        .replaceAll(_unsafeFileChars, '_');
     return '$safeParty - $dateStr - $safeInvId.pdf';
   }
 
-  static const MethodChannel _upiChannel = MethodChannel('tractor_nanban/upi');
+  static Uint8List? _cachedLatinFontBytes;
+  static Uint8List? _cachedTamilFontBytes;
+  static Uint8List? _cachedLogoBytes;
 
-  /// Opens GPay / installed UPI apps directly with the locked-amount UPI intent.
+  static Future<Uint8List?> _loadAssetBytesOnce(
+    String path,
+    Uint8List? current,
+    void Function(Uint8List) store,
+  ) async {
+    if (current != null) return current;
+    try {
+      final data = await rootBundle.load(path);
+      final bytes = data.buffer.asUint8List();
+      store(bytes);
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens installed UPI apps directly with the locked-amount UPI intent.
   static Future<void> launchUpiPayment({
     required String upiId,
     required String payeeName,
@@ -63,7 +84,7 @@ class PdfService {
     required String transactionNote,
   }) {
     final amountStr = (amountPaise / 100.0).toStringAsFixed(2);
-    final cleanRef = transactionRef?.replaceAll(RegExp(r'[^A-Za-z0-9]'), '') ?? '';
+    final cleanRef = transactionRef?.replaceAll(_nonAlphaNum, '') ?? '';
     final params = <String, String>{
       'pa': upiId.trim(),
       'pn': payeeName.trim().isEmpty ? 'Tractor Nanban' : payeeName.trim(),
@@ -101,8 +122,8 @@ class PdfService {
     required List<InvoiceItemModel> items,
     List<PaymentModel> payments = const [],
     String dateFormat = 'dd/MM/yyyy',
-    String? gpayUpiId,
-    String? gpayPayeeName,
+    String? upiId,
+    String? upiPayeeName,
     String? upiRedirectUrl,
     String languageCode = 'en',
     String? profileName,
@@ -114,16 +135,24 @@ class PdfService {
   }) async {
     final s = AppStrings(languageCode);
 
-    pw.Font? latinFont;
-    pw.Font? tamilFont;
-    try {
-      final latinData = await rootBundle.load('assets/fonts/NotoSans.ttf');
-      latinFont = pw.Font.ttf(latinData);
-      final tamilData = await rootBundle.load('assets/fonts/NotoSansTamil.ttf');
-      tamilFont = pw.Font.ttf(tamilData);
-    } catch (_) {
-      // Fallback gracefully in headless unit tests without asset bundle
-    }
+    final latinBytes = await _loadAssetBytesOnce(
+      'assets/fonts/NotoSans.ttf',
+      _cachedLatinFontBytes,
+      (b) => _cachedLatinFontBytes = b,
+    );
+    final tamilBytes = await _loadAssetBytesOnce(
+      'assets/fonts/NotoSansTamil.ttf',
+      _cachedTamilFontBytes,
+      (b) => _cachedTamilFontBytes = b,
+    );
+    final logoBytes = await _loadAssetBytesOnce(
+      'assets/images/logo.jpg',
+      _cachedLogoBytes,
+      (b) => _cachedLogoBytes = b,
+    );
+
+    final pw.Font? latinFont = latinBytes != null ? pw.Font.ttf(ByteData.sublistView(latinBytes)) : null;
+    final pw.Font? tamilFont = tamilBytes != null ? pw.Font.ttf(ByteData.sublistView(tamilBytes)) : null;
 
     final doc = pw.Document(
       theme: (latinFont != null && tamilFont != null)
@@ -140,11 +169,11 @@ class PdfService {
     final paidPaise = payments.fold<int>(0, (sum, p) => sum + p.amountPaise);
     final balancePaise = (invoice.totalAmountPaise - paidPaise).clamp(0, invoice.totalAmountPaise);
     final payablePaise = balancePaise > 0 ? balancePaise : invoice.totalAmountPaise;
-    final cleanUpi = gpayUpiId?.trim() ?? '';
+    final cleanUpi = upiId?.trim() ?? '';
     final upiUri = (cleanUpi.isNotEmpty && payablePaise > 0)
         ? buildUpiPaymentUri(
             upiId: cleanUpi,
-            payeeName: gpayPayeeName ?? 'Tractor Nanban',
+            payeeName: upiPayeeName ?? 'Tractor Nanban',
             amountPaise: payablePaise,
             transactionRef: invoice.invoiceNumber,
             transactionNote: 'Bill ${invoice.invoiceNumber} - ${invoice.partyNameSnapshot}',
@@ -154,13 +183,7 @@ class PdfService {
         ? buildPdfHyperlinkUri(upiUri: upiUri, redirectUrl: upiRedirectUrl)
         : null;
 
-    pw.MemoryImage? logoImage;
-    try {
-      final byteData = await rootBundle.load('assets/images/logo.jpg');
-      logoImage = pw.MemoryImage(byteData.buffer.asUint8List());
-    } catch (_) {
-      // Fallback gracefully in headless unit tests without asset bundle
-    }
+    final pw.MemoryImage? logoImage = logoBytes != null ? pw.MemoryImage(logoBytes) : null;
 
     pw.MemoryImage? profilePhotoImage;
     if (showProfilePhoto && profileImagePath != null && profileImagePath.trim().isNotEmpty) {
@@ -609,8 +632,8 @@ class PdfService {
                   pw.SizedBox(height: 3),
                   pw.Text(
                     s.isTamil
-                        ? 'செலுத்த வேண்டிய தொகை: Rs. ${Formatters.formatPaise(payablePaise, showSymbol: false)} (ரொக்கம் / UPI). QR & Pay Now இணைப்பிற்கு Settings -> GPay / UPI ID அமைக்கவும்.'
-                        : 'Amount Payable: Rs. ${Formatters.formatPaise(payablePaise, showSymbol: false)} (Cash / UPI). Set GPay / UPI ID in Settings to include QR & Pay Now button.',
+                        ? 'செலுத்த வேண்டிய தொகை: Rs. ${Formatters.formatPaise(payablePaise, showSymbol: false)} (ரொக்கம் / UPI). QR & Pay Now இணைப்பிற்கு Settings -> UPI ID அமைக்கவும்.'
+                        : 'Amount Payable: Rs. ${Formatters.formatPaise(payablePaise, showSymbol: false)} (Cash / UPI). Set UPI ID in Settings to include QR & Pay Now button.',
                     style: const pw.TextStyle(color: _mutedText, fontSize: 9.5),
                   ),
                 ],
@@ -636,8 +659,8 @@ class PdfService {
     required List<InvoiceItemModel> items,
     List<PaymentModel> payments = const [],
     String dateFormat = 'dd/MM/yyyy',
-    String? gpayUpiId,
-    String? gpayPayeeName,
+    String? upiId,
+    String? upiPayeeName,
     String? upiRedirectUrl,
     String languageCode = 'en',
     String? profileName,
@@ -652,8 +675,8 @@ class PdfService {
       items: items,
       payments: payments,
       dateFormat: dateFormat,
-      gpayUpiId: gpayUpiId,
-      gpayPayeeName: gpayPayeeName,
+      upiId: upiId,
+      upiPayeeName: upiPayeeName,
       upiRedirectUrl: upiRedirectUrl,
       languageCode: languageCode,
       profileName: profileName,
@@ -674,8 +697,8 @@ class PdfService {
     required List<InvoiceItemModel> items,
     List<PaymentModel> payments = const [],
     String dateFormat = 'dd/MM/yyyy',
-    String? gpayUpiId,
-    String? gpayPayeeName,
+    String? upiId,
+    String? upiPayeeName,
     String? upiRedirectUrl,
     String languageCode = 'en',
     String? profileName,
@@ -690,8 +713,8 @@ class PdfService {
       items: items,
       payments: payments,
       dateFormat: dateFormat,
-      gpayUpiId: gpayUpiId,
-      gpayPayeeName: gpayPayeeName,
+      upiId: upiId,
+      upiPayeeName: upiPayeeName,
       upiRedirectUrl: upiRedirectUrl,
       languageCode: languageCode,
       profileName: profileName,

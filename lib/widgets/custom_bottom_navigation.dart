@@ -1,6 +1,8 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
+import '../core/theme/app_theme.dart';
 import '../providers/app_provider.dart';
 
 class CustomBottomNavigation extends StatelessWidget {
@@ -16,6 +18,8 @@ class CustomBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppProvider>().strings;
+    final visual = Theme.of(context).extension<AppVisualStyle>() ?? AppVisualStyle.classicGreen;
+    final primary = Theme.of(context).colorScheme.primary;
     final items = [
       (icon: Icons.home_rounded, label: s.navHome),
       (icon: Icons.agriculture_rounded, label: s.navImplement),
@@ -23,10 +27,21 @@ class CustomBottomNavigation extends StatelessWidget {
       (icon: Icons.receipt_long_rounded, label: s.navInvoice),
       (icon: Icons.more_horiz_rounded, label: s.navMore),
     ];
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.lightGreen,
-        boxShadow: [
+
+    Widget nav = Container(
+      decoration: BoxDecoration(
+        color: visual.navBackground,
+        border: (visual.enableGlassBlur || visual.enableSkeuoBevel)
+            ? Border(
+                top: BorderSide(
+                  color: visual.enableGlassBlur
+                      ? const Color(0xB3FFFFFF)
+                      : const Color(0xFFFFFFFF),
+                  width: 1.2,
+                ),
+              )
+            : null,
+        boxShadow: const [
           BoxShadow(
             color: AppColors.shadowColor,
             blurRadius: 8,
@@ -53,7 +68,7 @@ class CustomBottomNavigation extends StatelessWidget {
                         height: 3.5,
                         width: isSelected ? 42 : 0,
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primaryGreen : Colors.transparent,
+                          color: isSelected ? primary : Colors.transparent,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -61,7 +76,9 @@ class CustomBottomNavigation extends StatelessWidget {
                       Icon(
                         item.icon,
                         size: 24,
-                        color: isSelected ? AppColors.darkGreen : AppColors.secondaryText,
+                        color: isSelected
+                            ? visual.navSelectedColor
+                            : visual.navUnselectedColor,
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -71,7 +88,9 @@ class CustomBottomNavigation extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected ? AppColors.darkGreen : AppColors.primaryText,
+                          color: isSelected
+                              ? visual.navSelectedColor
+                              : AppColors.primaryText,
                         ),
                       ),
                     ],
@@ -83,6 +102,15 @@ class CustomBottomNavigation extends StatelessWidget {
         ),
       ),
     );
+
+    if (visual.enableGlassBlur) {
+      nav = ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: nav,
+        ),
+      );
+    }
+    return nav;
   }
 }
-

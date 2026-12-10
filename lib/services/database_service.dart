@@ -33,11 +33,27 @@ class DatabaseService {
         version: AppConstants.databaseVersion,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
+          if (customDbPath != inMemoryDatabasePath) {
+            await db.rawQuery('PRAGMA journal_mode = WAL');
+            await db.execute('PRAGMA synchronous = NORMAL');
+          }
         },
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       ),
     );
+  }
+
+  Future<bool> checkIntegrity() async {
+    try {
+      final db = await database;
+      final res = await db.rawQuery('PRAGMA quick_check');
+      if (res.isEmpty) return false;
+      final val = res.first.values.first?.toString().toLowerCase();
+      return val == 'ok';
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> close() async {
@@ -497,6 +513,20 @@ class DatabaseService {
   Future<List<InvoiceItemModel>> getAllInvoiceItems() async {
     final db = await database;
     final rows = await db.query('invoice_items');
+    return rows.map(InvoiceItemModel.fromMap).toList();
+  }
+
+  Future<List<InvoiceItemModel>> getInvoiceItemsForParty(String partyId) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT ii.* FROM invoice_items ii
+      INNER JOIN invoices i ON i.id = ii.invoice_id
+      WHERE i.party_id = ?
+      ORDER BY ii.work_date ASC
+      ''',
+      [partyId],
+    );
     return rows.map(InvoiceItemModel.fromMap).toList();
   }
 

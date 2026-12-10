@@ -10,6 +10,21 @@ import '../../providers/app_provider.dart';
 import '../../widgets/confirmation_dialog.dart';
 import '../../widgets/custom_app_bar.dart';
 
+enum _WorkSortOption {
+  addedNewest('Added (Newest)'),
+  addedOldest('Added (Oldest)'),
+  workDateNewest('Work Date (Newest)'),
+  workDateOldest('Work Date (Oldest)'),
+  amountHighLow('Amount (High → Low)'),
+  amountLowHigh('Amount (Low → High)'),
+  nameAZ('Name (A → Z)'),
+  unbilledFirst('Unbilled First'),
+  billedFirst('Billed First');
+
+  final String label;
+  const _WorkSortOption(this.label);
+}
+
 class PartyWorkScreen extends StatefulWidget {
   final PartyModel party;
 
@@ -20,6 +35,8 @@ class PartyWorkScreen extends StatefulWidget {
 }
 
 class _PartyWorkScreenState extends State<PartyWorkScreen> {
+  bool _isAddWorkOpen = false;
+  _WorkSortOption _sortOption = _WorkSortOption.addedNewest;
   bool _isTrailerMode = false;
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
@@ -348,6 +365,42 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
     }
   }
 
+  List<WorkModel> _sortedWorks(List<WorkModel> works) {
+    final sorted = List<WorkModel>.from(works);
+    sorted.sort((a, b) {
+      switch (_sortOption) {
+        case _WorkSortOption.addedNewest:
+          return b.createdAt.compareTo(a.createdAt);
+        case _WorkSortOption.addedOldest:
+          return a.createdAt.compareTo(b.createdAt);
+        case _WorkSortOption.workDateNewest:
+          final cmp = b.workDate.compareTo(a.workDate);
+          return cmp != 0 ? cmp : b.createdAt.compareTo(a.createdAt);
+        case _WorkSortOption.workDateOldest:
+          final cmp = a.workDate.compareTo(b.workDate);
+          return cmp != 0 ? cmp : a.createdAt.compareTo(b.createdAt);
+        case _WorkSortOption.amountHighLow:
+          final cmp = b.totalAmountPaise.compareTo(a.totalAmountPaise);
+          return cmp != 0 ? cmp : b.createdAt.compareTo(a.createdAt);
+        case _WorkSortOption.amountLowHigh:
+          final cmp = a.totalAmountPaise.compareTo(b.totalAmountPaise);
+          return cmp != 0 ? cmp : b.createdAt.compareTo(a.createdAt);
+        case _WorkSortOption.nameAZ:
+          final cmp = a.displayWorkName
+              .toLowerCase()
+              .compareTo(b.displayWorkName.toLowerCase());
+          return cmp != 0 ? cmp : b.createdAt.compareTo(a.createdAt);
+        case _WorkSortOption.unbilledFirst:
+          final cmp = (a.isBilled ? 1 : 0).compareTo(b.isBilled ? 1 : 0);
+          return cmp != 0 ? cmp : b.createdAt.compareTo(a.createdAt);
+        case _WorkSortOption.billedFirst:
+          final cmp = (b.isBilled ? 1 : 0).compareTo(a.isBilled ? 1 : 0);
+          return cmp != 0 ? cmp : b.createdAt.compareTo(a.createdAt);
+      }
+    });
+    return sorted;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -360,7 +413,7 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
               !implementsList.any((i) => i.id == _selectedImplementId)) {
             _selectedImplementId = null;
           }
-          final partyWorks = provider.worksForParty(widget.party.id);
+          final partyWorks = _sortedWorks(provider.worksForParty(widget.party.id));
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -381,18 +434,35 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightGreen,
+                    Material(
+                      color: AppColors.lightGreen,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        s.addWorkBtn,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryText,
+                        onTap: () => setState(() => _isAddWorkOpen = !_isAddWorkOpen),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                s.addWorkBtn,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primaryText,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                _isAddWorkOpen
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: AppColors.primaryText,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -400,58 +470,130 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Implements / Trailer Mode Toggle
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ModeTabButton(
-                        label: s.implementsTitle,
-                        isSelected: !_isTrailerMode,
-                        onTap: () => setState(() => _isTrailerMode = false),
+                if (_isAddWorkOpen) ...[
+                  // Implements / Trailer Mode Toggle
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ModeTabButton(
+                          label: s.implementsTitle,
+                          isSelected: !_isTrailerMode,
+                          onTap: () => setState(() => _isTrailerMode = false),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: _ModeTabButton(
-                        label: s.trailer,
-                        isSelected: _isTrailerMode,
-                        onTap: () => setState(() => _isTrailerMode = true),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Dynamic Form Card
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.lightGreen,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowColor,
-                        blurRadius: 6,
-                        offset: Offset(0, 3),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: _ModeTabButton(
+                          label: s.trailer,
+                          isSelected: _isTrailerMode,
+                          onTap: () => setState(() => _isTrailerMode = true),
+                        ),
                       ),
                     ],
                   ),
-                  child: _isTrailerMode
-                      ? _buildTrailerForm(provider)
-                      : _buildImplementsForm(implementsList, provider),
-                ),
-                const SizedBox(height: 18),
-                const Divider(),
+                  const SizedBox(height: 14),
+
+                  // Dynamic Form Card
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.lightGreen,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadowColor,
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: _isTrailerMode
+                        ? _buildTrailerForm(provider)
+                        : _buildImplementsForm(implementsList, provider),
+                  ),
+                  const SizedBox(height: 18),
+                  const Divider(),
+                ],
                 const SizedBox(height: 6),
+
+                if (partyWorks.isNotEmpty) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${s.workHistory} (${partyWorks.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryText,
+                        ),
+                      ),
+                      PopupMenuButton<_WorkSortOption>(
+                        initialValue: _sortOption,
+                        onSelected: (opt) => setState(() => _sortOption = opt),
+                        itemBuilder: (context) => _WorkSortOption.values
+                            .map(
+                              (opt) => PopupMenuItem<_WorkSortOption>(
+                                value: opt,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      opt == _sortOption
+                                          ? Icons.check_rounded
+                                          : Icons.sort_rounded,
+                                      size: 18,
+                                      color: opt == _sortOption
+                                          ? AppColors.primaryGreen
+                                          : AppColors.secondaryText,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(opt.label),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceLight,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.borderLight),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.sort_rounded,
+                                size: 16,
+                                color: AppColors.primaryGreen,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                _sortOption.label,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primaryText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
 
                 // Party Work History
                 if (partyWorks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 28),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Center(
                       child: Text(
-                        'No work recorded for this party yet.',
-                        style: TextStyle(color: AppColors.secondaryText, fontSize: 14),
+                        s.noWorkRecorded,
+                        style: const TextStyle(color: AppColors.secondaryText, fontSize: 14),
                       ),
                     ),
                   )
@@ -484,9 +626,9 @@ class _PartyWorkScreenState extends State<PartyWorkScreen> {
                                       ),
                                     ),
                                     if (w.isBilled)
-                                      const Text(
-                                        'Billed',
-                                        style: TextStyle(
+                                      Text(
+                                        s.billed,
+                                        style: const TextStyle(
                                           fontSize: 11,
                                           color: AppColors.primaryGreen,
                                           fontWeight: FontWeight.w600,

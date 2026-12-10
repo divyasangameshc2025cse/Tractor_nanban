@@ -10,16 +10,16 @@ import '../backup_restore/backup_restore_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _showGpayUpiDialog(BuildContext context, AppProvider provider) async {
-    final upiCtrl = TextEditingController(text: provider.gpayUpiId);
-    final nameCtrl = TextEditingController(text: provider.gpayPayeeName);
+  Future<void> _showUpiDialog(BuildContext context, AppProvider provider) async {
+    final upiCtrl = TextEditingController(text: provider.upiId);
+    final nameCtrl = TextEditingController(text: provider.upiPayeeName);
     final formKey = GlobalKey<FormState>();
 
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('GPay / UPI Settings', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('UPI Settings', style: TextStyle(fontWeight: FontWeight.w700)),
         content: Form(
           key: formKey,
           child: Column(
@@ -28,7 +28,7 @@ class SettingsScreen extends StatelessWidget {
               TextFormField(
                 controller: upiCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'GPay / UPI ID',
+                  labelText: 'UPI ID',
                   hintText: 'e.g. name@okaxis',
                 ),
                 validator: (v) {
@@ -73,7 +73,7 @@ class SettingsScreen extends StatelessWidget {
     );
 
     if (saved == true) {
-      await provider.setGpaySettings(
+      await provider.setUpiSettings(
         upiId: upiCtrl.text,
         payeeName: nameCtrl.text,
         redirectUrl: provider.upiRedirectUrl,
@@ -81,7 +81,7 @@ class SettingsScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('GPay UPI settings saved'),
+            content: Text('UPI settings saved'),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -154,9 +154,9 @@ class SettingsScreen extends StatelessWidget {
     );
 
     if (saved == true) {
-      await provider.setGpaySettings(
-        upiId: provider.gpayUpiId,
-        payeeName: provider.gpayPayeeName,
+      await provider.setUpiSettings(
+        upiId: provider.upiId,
+        payeeName: provider.upiPayeeName,
         redirectUrl: redirectCtrl.text,
       );
       if (context.mounted) {
@@ -195,17 +195,17 @@ class SettingsScreen extends StatelessWidget {
 
               // Preferences Card
               _SectionCard(
-                title: 'Display & Formatting',
+                title: s.preferences,
                 children: [
-                  const ListTile(
-                    leading: Icon(Icons.currency_rupee, color: AppColors.primaryGreen),
-                    title: Text('Currency'),
-                    trailing: Text('INR (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ListTile(
+                    leading: const Icon(Icons.currency_rupee, color: AppColors.primaryGreen),
+                    title: Text(s.currency),
+                    trailing: const Text('INR (₹)', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.calendar_today, color: AppColors.primaryGreen),
-                    title: const Text('Date Format'),
+                    title: Text(s.dateFormatLabel),
                     trailing: DropdownButton<String>(
                       value: provider.dateFormat,
                       underline: const SizedBox.shrink(),
@@ -222,7 +222,7 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(height: 1),
                   SwitchListTile(
                     secondary: const Icon(Icons.access_time, color: AppColors.primaryGreen),
-                    title: const Text('24-Hour Time Format'),
+                    title: Text(s.time24Hour),
                     subtitle: Text(provider.use24Hour ? 'e.g. 14:30' : 'e.g. 02:30 PM'),
                     value: provider.use24Hour,
                     activeTrackColor: AppColors.primaryGreen,
@@ -247,22 +247,22 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.qr_code_2_rounded, color: AppColors.primaryGreen),
-                    title: Text(s.gpayUpiId),
+                    title: Text(s.upiId),
                     subtitle: Text(
-                      provider.gpayUpiId.isEmpty
-                          ? 'Tap to set UPI ID for invoice QR'
-                          : '${provider.gpayUpiId} (${provider.gpayPayeeName})',
+                      provider.upiId.isEmpty
+                          ? s.tapToSetUpi
+                          : '${provider.upiId} (${provider.upiPayeeName})',
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _showGpayUpiDialog(context, provider),
+                    onTap: () => _showUpiDialog(context, provider),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.link_rounded, color: AppColors.primaryGreen),
-                    title: const Text('PDF Link Redirect URL'),
+                    title: Text(s.pdfRedirectUrl),
                     subtitle: Text(
                       provider.upiRedirectUrl.isEmpty
-                          ? 'Tap to set redirect URL for PDF payment links'
+                          ? s.tapToSetRedirectUrl
                           : provider.upiRedirectUrl,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -276,12 +276,12 @@ class SettingsScreen extends StatelessWidget {
 
               // Data & Backup Card
               _SectionCard(
-                title: 'Data & Database',
+                title: s.dataAndDatabase,
                 children: [
                   ListTile(
                     leading: const Icon(Icons.backup_rounded, color: AppColors.primaryGreen),
-                    title: const Text('Backup & Restore'),
-                    subtitle: const Text('Export or import .tnbackup file'),
+                    title: Text(s.backupRestore),
+                    subtitle: Text(s.backupRestoreShortSub),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
@@ -290,7 +290,7 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.storage_rounded, color: AppColors.primaryGreen),
-                    title: const Text('Database Summary'),
+                    title: Text(s.databaseSummary),
                     subtitle: Text(
                       'Parties: ${provider.parties.length} • Implements: ${provider.implementsList.length} • '
                       'Works: ${provider.workEntries.length} • Invoices: ${provider.invoices.length}',
@@ -299,7 +299,7 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.info_outline, color: AppColors.primaryGreen),
-                    title: const Text('Application Info'),
+                    title: Text(s.applicationInfo),
                     subtitle: const Text('${AppConstants.appName} v${AppConstants.appVersion} (Offline SQLite)'),
                   ),
                 ],
@@ -336,7 +336,7 @@ class SettingsScreen extends StatelessWidget {
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(backgroundColor: AppColors.pendingRed),
                         icon: const Icon(Icons.delete_forever_rounded),
-                        label: const Text('Clear Application Data'),
+                        label: Text(s.clearAppData),
                         onPressed: () async {
                           final firstConfirm = await showConfirmationDialog(
                             context,

@@ -14,6 +14,7 @@ class NotificationsScreen extends StatelessWidget {
       appBar: const CustomAppBar(showBackButton: true),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
+          final s = provider.strings;
           final items = provider.notifications;
           return Padding(
             padding: const EdgeInsets.all(16),
@@ -23,9 +24,9 @@ class NotificationsScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Notifications',
-                      style: TextStyle(
+                    Text(
+                      s.notifications,
+                      style: const TextStyle(
                         color: AppColors.primaryGreen,
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
@@ -36,12 +37,12 @@ class NotificationsScreen extends StatelessWidget {
                         children: [
                           TextButton(
                             onPressed: provider.markAllNotificationsRead,
-                            child: const Text('Mark read'),
+                            child: Text(s.markRead),
                           ),
                           TextButton(
                             onPressed: provider.clearNotifications,
-                            child: const Text('Clear',
-                                style: TextStyle(color: AppColors.pendingRed)),
+                            child: Text(s.clear,
+                                style: const TextStyle(color: AppColors.pendingRed)),
                           ),
                         ],
                       ),
@@ -50,17 +51,17 @@ class NotificationsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Expanded(
                   child: items.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.notifications_none,
+                              const Icon(Icons.notifications_none,
                                   size: 52, color: AppColors.secondaryText),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Text(
-                                'No notifications yet.\nActivity like invoices, payments & backups appear here.',
+                                s.noNotifications,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: AppColors.secondaryText),
+                                style: const TextStyle(color: AppColors.secondaryText),
                               ),
                             ],
                           ),

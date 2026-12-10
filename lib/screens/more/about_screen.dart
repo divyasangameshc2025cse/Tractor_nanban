@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
+import '../../providers/app_provider.dart';
 import '../../widgets/custom_app_bar.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -8,6 +10,7 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.watch<AppProvider>().strings;
     return Scaffold(
       appBar: const CustomAppBar(showBackButton: true),
       body: SingleChildScrollView(
@@ -40,9 +43,9 @@ class AboutScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
-              AppConstants.appName,
-              style: TextStyle(
+            Text(
+              s.appName,
+              style: const TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryGreen,
@@ -61,14 +64,9 @@ class AboutScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.borderLight),
               ),
-              child: const Text(
-                'Tractor Nanban is a complete offline-first agricultural work, billing, and financial management application designed for tractor owners.\n\n'
-                '• Manage implements and hourly rates\n'
-                '• Track customer (party) implement hours & trailer trips\n'
-                '• Generate, print, download, and share PDF invoices\n'
-                '• Reconcile billed work via Tally & manual Cash/GPay payments\n'
-                '• Export & restore encrypted .tnbackup files across phones without internet',
-                style: TextStyle(fontSize: 14.5, height: 1.5, color: AppColors.primaryText),
+              child: Text(
+                s.aboutDescription,
+                style: const TextStyle(fontSize: 14.5, height: 1.5, color: AppColors.primaryText),
               ),
             ),
           ],

@@ -32,9 +32,10 @@ class _TallyDetailScreenState extends State<TallyDetailScreen> {
   }
 
   Future<void> _loadItems() async {
-    final allItems = await context.read<AppProvider>().db.getAllInvoiceItems();
+    final partyItems =
+        await context.read<AppProvider>().db.getInvoiceItemsForParty(widget.party.id);
     final grouped = <String, List<InvoiceItemModel>>{};
-    for (final item in allItems) {
+    for (final item in partyItems) {
       grouped.putIfAbsent(item.invoiceId, () => []).add(item);
     }
     if (mounted) {
@@ -107,11 +108,11 @@ class _TallyDetailScreenState extends State<TallyDetailScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: ChoiceChip(
-                      label: const Text('GPay'),
-                      selected: method == AppConstants.paymentMethodGPay,
+                      label: const Text('UPI'),
+                      selected: method == AppConstants.paymentMethodUpi,
                       selectedColor: AppColors.lightGreen,
                       onSelected: (_) =>
-                          setDialogState(() => method = AppConstants.paymentMethodGPay),
+                          setDialogState(() => method = AppConstants.paymentMethodUpi),
                     ),
                   ),
                 ],

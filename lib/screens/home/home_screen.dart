@@ -15,9 +15,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final profileImagePath = context.watch<AppProvider>().profileImagePath;
-    final hasProfileImage =
-        profileImagePath.isNotEmpty && File(profileImagePath).existsSync();
+    final provider = context.watch<AppProvider>();
+    final profileImagePath = provider.profileImagePath;
+    final hasProfileImage = provider.hasProfileImageFile;
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -194,12 +194,14 @@ class HomeScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 18),
-                        SizedBox(
-                          height: 220,
-                          child: _CombinedRunTimeEarningsChart(
-                            buckets: buckets,
-                            maxHours: maxHours,
-                            maxAmount: maxAmount,
+                        RepaintBoundary(
+                          child: SizedBox(
+                            height: 220,
+                            child: _CombinedRunTimeEarningsChart(
+                              buckets: buckets,
+                              maxHours: maxHours,
+                              maxAmount: maxAmount,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),

@@ -47,25 +47,25 @@ class SettingsService {
     await prefs.setString(AppConstants.keyLastBackupFile, fileName);
   }
 
-  Future<String?> getGpayUpiId() async {
+  Future<String?> getUpiId() async {
     final prefs = await _instance;
-    return prefs.getString(AppConstants.keyGpayUpiId);
+    return prefs.getString(AppConstants.keyUpiId);
   }
 
-  Future<void> setGpayUpiId(String upiId) async {
+  Future<void> setUpiId(String upiId) async {
     final prefs = await _instance;
-    await prefs.setString(AppConstants.keyGpayUpiId, upiId.trim());
+    await prefs.setString(AppConstants.keyUpiId, upiId.trim());
   }
 
-  Future<String> getGpayPayeeName() async {
+  Future<String> getUpiPayeeName() async {
     final prefs = await _instance;
-    final val = prefs.getString(AppConstants.keyGpayPayeeName);
+    final val = prefs.getString(AppConstants.keyUpiPayeeName);
     return (val != null && val.trim().isNotEmpty) ? val.trim() : AppConstants.appName;
   }
 
-  Future<void> setGpayPayeeName(String name) async {
+  Future<void> setUpiPayeeName(String name) async {
     final prefs = await _instance;
-    await prefs.setString(AppConstants.keyGpayPayeeName, name.trim());
+    await prefs.setString(AppConstants.keyUpiPayeeName, name.trim());
   }
 
   Future<String> getUpiRedirectUrl() async {
@@ -153,12 +153,22 @@ class SettingsService {
     await prefs.setBool(AppConstants.keyShowProfilePhotoInPdf, value);
   }
 
+  Future<String> getThemePreset() async {
+    final prefs = await _instance;
+    return prefs.getString(AppConstants.keyThemePreset) ?? 'classic_green';
+  }
+
+  Future<void> setThemePreset(String presetId) async {
+    final prefs = await _instance;
+    await prefs.setString(AppConstants.keyThemePreset, presetId);
+  }
+
   Future<Map<String, dynamic>> exportSettings() async {
     return {
       AppConstants.keyUse24Hour: await getUse24Hour(),
       AppConstants.keyDateFormat: await getDateFormat(),
-      AppConstants.keyGpayUpiId: await getGpayUpiId() ?? '',
-      AppConstants.keyGpayPayeeName: await getGpayPayeeName(),
+      AppConstants.keyUpiId: await getUpiId() ?? '',
+      AppConstants.keyUpiPayeeName: await getUpiPayeeName(),
       AppConstants.keyUpiRedirectUrl: await getUpiRedirectUrl(),
       AppConstants.keyLanguageCode: await getLanguageCode(),
       AppConstants.keyProfileName: await getProfileName(),
@@ -166,6 +176,7 @@ class SettingsService {
       AppConstants.keyShowProfileNameInPdf: await getShowProfileNameInPdf(),
       AppConstants.keyShowProfileCompanyInPdf: await getShowProfileCompanyInPdf(),
       AppConstants.keyShowProfilePhotoInPdf: await getShowProfilePhotoInPdf(),
+      AppConstants.keyThemePreset: await getThemePreset(),
     };
   }
 
@@ -177,13 +188,13 @@ class SettingsService {
         settings[AppConstants.keyDateFormat] is String) {
       await setDateFormat(settings[AppConstants.keyDateFormat] as String);
     }
-    if (settings.containsKey(AppConstants.keyGpayUpiId) &&
-        settings[AppConstants.keyGpayUpiId] is String) {
-      await setGpayUpiId(settings[AppConstants.keyGpayUpiId] as String);
+    if (settings.containsKey(AppConstants.keyUpiId) &&
+        settings[AppConstants.keyUpiId] is String) {
+      await setUpiId(settings[AppConstants.keyUpiId] as String);
     }
-    if (settings.containsKey(AppConstants.keyGpayPayeeName) &&
-        settings[AppConstants.keyGpayPayeeName] is String) {
-      await setGpayPayeeName(settings[AppConstants.keyGpayPayeeName] as String);
+    if (settings.containsKey(AppConstants.keyUpiPayeeName) &&
+        settings[AppConstants.keyUpiPayeeName] is String) {
+      await setUpiPayeeName(settings[AppConstants.keyUpiPayeeName] as String);
     }
     if (settings.containsKey(AppConstants.keyUpiRedirectUrl) &&
         settings[AppConstants.keyUpiRedirectUrl] is String) {
@@ -209,6 +220,10 @@ class SettingsService {
     }
     if (settings.containsKey(AppConstants.keyShowProfilePhotoInPdf)) {
       await setShowProfilePhotoInPdf(settings[AppConstants.keyShowProfilePhotoInPdf] == true);
+    }
+    if (settings.containsKey(AppConstants.keyThemePreset) &&
+        settings[AppConstants.keyThemePreset] is String) {
+      await setThemePreset(settings[AppConstants.keyThemePreset] as String);
     }
   }
 }

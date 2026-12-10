@@ -29,9 +29,10 @@ class _PartyPaymentDetailScreenState extends State<PartyPaymentDetailScreen> {
   }
 
   Future<void> _loadItems() async {
-    final allItems = await context.read<AppProvider>().db.getAllInvoiceItems();
+    final partyItems =
+        await context.read<AppProvider>().db.getInvoiceItemsForParty(widget.party.id);
     final grouped = <String, List<InvoiceItemModel>>{};
-    for (final item in allItems) {
+    for (final item in partyItems) {
       grouped.putIfAbsent(item.invoiceId, () => []).add(item);
     }
     if (mounted) setState(() => _itemsByInvoice = grouped);
@@ -87,11 +88,11 @@ class _PartyPaymentDetailScreenState extends State<PartyPaymentDetailScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: ChoiceChip(
-                        label: const Text('GPay'),
-                        selected: selectedMethod == AppConstants.paymentMethodGPay,
+                        label: const Text('UPI'),
+                        selected: selectedMethod == AppConstants.paymentMethodUpi,
                         selectedColor: AppColors.lightGreen,
                         onSelected: (_) =>
-                            setDialogState(() => selectedMethod = AppConstants.paymentMethodGPay),
+                            setDialogState(() => selectedMethod = AppConstants.paymentMethodUpi),
                       ),
                     ),
                   ],

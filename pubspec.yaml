@@ -1,7 +1,7 @@
 name: tractor_nanban
-description: "Application help the Farmer to store there payment history and generate the invoice for the payment"
+description: "Application help the Tractor Owner and Farmers to store there payment history and generate the invoice for the payment"
 publish_to: 'none'
-version: 1.2.0+5
+version: 1.2.5+5
 
 environment:
   sdk: ^3.14.0

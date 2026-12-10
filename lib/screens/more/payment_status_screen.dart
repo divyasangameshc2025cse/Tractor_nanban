@@ -22,6 +22,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
       appBar: const CustomAppBar(showBackButton: true),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
+          final s = provider.strings;
           final parties = provider.parties;
           if (_selectedDropdownParty != null &&
               !parties.any((p) => p.id == _selectedDropdownParty!.id)) {
@@ -35,9 +36,9 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Payment Status',
-                  style: TextStyle(
+                Text(
+                  s.paymentStatus,
+                  style: const TextStyle(
                     color: AppColors.primaryGreen,
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -47,14 +48,14 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 DropdownButtonFormField<PartyModel?>(
                   initialValue: _selectedDropdownParty,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.groups, color: AppColors.primaryGreen),
-                    hintText: 'Select Party',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.groups, color: AppColors.primaryGreen),
+                    hintText: s.selectParty,
                   ),
                   items: [
-                    const DropdownMenuItem<PartyModel?>(
+                    DropdownMenuItem<PartyModel?>(
                       value: null,
-                      child: Text('All Parties'),
+                      child: Text(s.allParties),
                     ),
                     ...parties.map((p) => DropdownMenuItem<PartyModel?>(
                           value: p,
@@ -66,10 +67,10 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                 const SizedBox(height: 14),
                 Expanded(
                   child: visibleParties.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
-                            'No parties found.',
-                            style: TextStyle(color: AppColors.secondaryText),
+                            s.noPartiesFound,
+                            style: const TextStyle(color: AppColors.secondaryText),
                           ),
                         )
                       : ListView.separated(
@@ -78,7 +79,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> {
                           itemBuilder: (context, index) {
                             final party = visibleParties[index];
                             return Material(
-                              color: index == 0 ? AppColors.lightGreen : Colors.white,
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(12),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(12),

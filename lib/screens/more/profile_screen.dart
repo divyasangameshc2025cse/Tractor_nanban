@@ -38,15 +38,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final picked = await FilePicker.pickFiles(type: FileType.image);
-    if (picked.isEmpty) return;
-    final bytes = await picked.first.readAsBytes();
-    final dir = await getApplicationDocumentsDirectory();
-    final dest = File(p.join(dir.path, 'profile_photo.png'));
-    await dest.writeAsBytes(bytes, flush: true);
-    if (mounted) {
+    try {
+      final picked = await FilePicker.pickFiles(type: FileType.image);
+      if (picked.isEmpty) return;
+
+      final file = picked.first;
+      final bytes = await file.readAsBytes();
+
+      final dir = await getApplicationDocumentsDirectory();
+      final ext = p.extension(file.name).isNotEmpty ? p.extension(file.name) : '.png';
+      final dest = File(
+        p.join(dir.path, 'profile_photo_${DateTime.now().millisecondsSinceEpoch}$ext'),
+      );
+      await dest.writeAsBytes(bytes, flush: true);
+
+      final oldPath = _photoPath;
+      if (oldPath.isNotEmpty) {
+        await FileImage(File(oldPath)).evict();
+        final oldFile = File(oldPath);
+        if (p.dirname(oldPath) == dir.path && await oldFile.exists()) {
+          await oldFile.delete();
+        }
+      }
+
+      if (!mounted) return;
       setState(() => _photoPath = dest.path);
+      await context.read<AppProvider>().setProfileDetails(
+            name: _nameController.text,
+            companyName: _companyController.text,
+            imagePath: dest.path,
+          );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update profile photo: $e'),
+            backgroundColor: AppColors.pendingRed,
+          ),
+        );
+      }
     }
+  }
+
+  Future<void> _removePhoto() async {
+    final oldPath = _photoPath;
+    if (oldPath.isNotEmpty) {
+      await FileImage(File(oldPath)).evict();
+      final dir = await getApplicationDocumentsDirectory();
+      final oldFile = File(oldPath);
+      if (p.dirname(oldPath) == dir.path && await oldFile.exists()) {
+        await oldFile.delete();
+      }
+    }
+    if (!mounted) return;
+    setState(() => _photoPath = '');
+    await context.read<AppProvider>().setProfileDetails(
+          name: _nameController.text,
+          companyName: _companyController.text,
+          imagePath: '',
+        );
   }
 
   Future<void> _saveProfile() async {
@@ -77,13 +127,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: const CustomAppBar(showBackButton: true),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
+          final s = provider.strings;
           final hasPhoto = _photoPath.isNotEmpty && File(_photoPath).existsSync();
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Profile',
-                style: TextStyle(
+              Text(
+                s.profileTitle,
+                style: const TextStyle(
                   color: AppColors.primaryGreen,
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
@@ -125,15 +176,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         TextButton.icon(
                           onPressed: _pickPhoto,
                           icon: const Icon(Icons.photo_library_outlined, size: 18),
-                          label: Text(hasPhoto ? 'Change Photo' : 'Choose Photo'),
+                          label: Text(hasPhoto ? s.changePhoto : s.choosePhoto),
                         ),
                         if (hasPhoto)
                           TextButton.icon(
-                            onPressed: () => setState(() => _photoPath = ''),
+                            onPressed: _removePhoto,
                             icon: const Icon(Icons.delete_outline,
                                 size: 18, color: AppColors.pendingRed),
-                            label: const Text('Remove',
-                                style: TextStyle(color: AppColors.pendingRed)),
+                            label: Text(s.remove,
+                                style: const TextStyle(color: AppColors.pendingRed)),
                           ),
                       ],
                     ),
@@ -141,8 +192,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     TextField(
                       controller: _nameController,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Your Name (Optional)',
+                      decoration: InputDecoration(
+                        labelText: s.yourNameOptional,
                         hintText: 'e.g. Murugan',
                       ),
                     ),
@@ -150,8 +201,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     TextField(
                       controller: _companyController,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Company / Business Name (Optional)',
+                      decoration: InputDecoration(
+                        labelText: s.companyNameOptional,
                         hintText: 'e.g. Sri Murugan Agro Works',
                       ),
                     ),
@@ -160,7 +211,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _isSaving ? null : _saveProfile,
-                        child: Text(_isSaving ? 'Saving...' : 'Save Profile'),
+                        child: Text(_isSaving ? '...' : s.saveProfile),
                       ),
                     ),
                   ],
@@ -168,11 +219,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 18),
 
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 6),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 6),
                 child: Text(
-                  'Invoice PDF Header Options',
-                  style: TextStyle(
+                  s.invoicePdfHeaderOptions,
+                  style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                     color: AppColors.secondaryText,
@@ -190,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     SwitchListTile(
                       secondary: const Icon(Icons.badge_outlined, color: AppColors.primaryGreen),
-                      title: const Text('Show Name in Invoice PDF'),
+                      title: Text(s.showNameInPdf),
                       value: provider.showProfileNameInPdf,
                       activeTrackColor: AppColors.primaryGreen,
                       onChanged: provider.setShowProfileNameInPdf,
@@ -198,7 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const Divider(height: 1),
                     SwitchListTile(
                       secondary: const Icon(Icons.business_outlined, color: AppColors.primaryGreen),
-                      title: const Text('Show Company Name in Invoice PDF'),
+                      title: Text(s.showCompanyInPdf),
                       value: provider.showProfileCompanyInPdf,
                       activeTrackColor: AppColors.primaryGreen,
                       onChanged: provider.setShowProfileCompanyInPdf,
@@ -207,7 +258,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SwitchListTile(
                       secondary:
                           const Icon(Icons.photo_camera_outlined, color: AppColors.primaryGreen),
-                      title: const Text('Show Profile Photo in Invoice PDF'),
+                      title: Text(s.showPhotoInPdf),
                       value: provider.showProfilePhotoInPdf,
                       activeTrackColor: AppColors.primaryGreen,
                       onChanged: provider.setShowProfilePhotoInPdf,

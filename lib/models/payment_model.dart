@@ -3,7 +3,7 @@ class PaymentModel {
   final String invoiceId;
   final String partyId;
   final int amountPaise;
-  final String paymentMethod; // 'Cash' | 'GPay'
+  final String paymentMethod; // 'Cash' | 'UPI'
   final String paymentDate;
   final String? notes;
   final String? tallyBatchId;

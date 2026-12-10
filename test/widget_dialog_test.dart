@@ -11,7 +11,7 @@ import 'package:tractor_nanban/services/settings_service.dart';
 void main() {
   sqfliteFfiInit();
 
-  testWidgets('Settings GPay dialog tap input and Cancel does not throw _dependents.isEmpty',
+  testWidgets('Settings UPI dialog tap input and Cancel does not throw _dependents.isEmpty',
       (tester) async {
     late DatabaseService db;
     late AppProvider provider;
@@ -35,7 +35,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('GPay / UPI ID'));
+    await tester.tap(find.text('UPI ID'));
     await tester.pumpAndSettle();
 
     // Tap into the first TextFormField inside the dialog

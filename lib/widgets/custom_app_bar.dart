@@ -1,6 +1,7 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../core/constants/app_colors.dart';
+import '../core/theme/app_theme.dart';
 import '../providers/app_provider.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -21,8 +22,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final displayTitle = title ?? context.watch<AppProvider>().strings.appName;
-    return AppBar(
-      backgroundColor: AppColors.primaryGreen,
+    final visual = Theme.of(context).extension<AppVisualStyle>();
+
+    Widget bar = AppBar(
+      backgroundColor: (visual?.appBarGradient != null)
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.primary,
       foregroundColor: Colors.white,
       automaticallyImplyLeading: false,
       elevation: 0,
@@ -73,6 +78,32 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: trailing != null ? [trailing!, const SizedBox(width: 8)] : null,
     );
+
+    if (visual?.appBarGradient != null) {
+      bar = Container(
+        decoration: BoxDecoration(
+          gradient: visual!.appBarGradient,
+          boxShadow: visual.enableSkeuoBevel
+              ? const [
+                  BoxShadow(
+                    color: Color(0x40000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: visual.enableGlassBlur
+            ? ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: bar,
+                ),
+              )
+            : bar,
+      );
+    }
+    return bar;
   }
 }
 

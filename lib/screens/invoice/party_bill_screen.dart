@@ -30,6 +30,7 @@ class _PartyBillScreenState extends State<PartyBillScreen> {
       appBar: const CustomAppBar(showBackButton: true),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
+          final s = provider.strings;
           final allParties = provider.parties;
           final filtered = _searchQuery.trim().isEmpty
               ? allParties
@@ -48,9 +49,9 @@ class _PartyBillScreenState extends State<PartyBillScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Party Bill',
-                  style: TextStyle(
+                Text(
+                  s.partyBill,
+                  style: const TextStyle(
                     color: AppColors.primaryGreen,
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -62,14 +63,14 @@ class _PartyBillScreenState extends State<PartyBillScreen> {
                 DropdownButtonFormField<PartyModel?>(
                   initialValue: _selectedParty,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.groups, color: AppColors.primaryGreen),
-                    hintText: 'All Party',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.groups, color: AppColors.primaryGreen),
+                    hintText: s.allParty,
                   ),
                   items: [
-                    const DropdownMenuItem<PartyModel?>(
+                    DropdownMenuItem<PartyModel?>(
                       value: null,
-                      child: Text('All Party'),
+                      child: Text(s.allParty),
                     ),
                     ...allParties.map((p) => DropdownMenuItem<PartyModel?>(
                           value: p,

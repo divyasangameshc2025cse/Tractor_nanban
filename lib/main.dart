@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/constants/app_constants.dart';
@@ -15,12 +17,67 @@ Future<void> main() async {
   final appProvider = AppProvider(db: dbService, settings: settingsService);
   await appProvider.initialize();
 
+  // Trigger immediate internal fail-safe snapshot if an unexpected error occurs.
+  final originalFlutterOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    unawaited(appProvider.crashRecovery.writeSnapshotNow());
+    originalFlutterOnError?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    unawaited(appProvider.crashRecovery.writeSnapshotNow());
+    return false;
+  };
+
   runApp(
     ChangeNotifierProvider<AppProvider>.value(
       value: appProvider,
-      child: const TractorNanbanApp(),
+      child: _LifecycleBackupWatcher(
+        provider: appProvider,
+        child: const TractorNanbanApp(),
+      ),
     ),
   );
+}
+
+class _LifecycleBackupWatcher extends StatefulWidget {
+  final AppProvider provider;
+  final Widget child;
+
+  const _LifecycleBackupWatcher({
+    required this.provider,
+    required this.child,
+  });
+
+  @override
+  State<_LifecycleBackupWatcher> createState() => _LifecycleBackupWatcherState();
+}
+
+class _LifecycleBackupWatcherState extends State<_LifecycleBackupWatcher>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.provider.crashRecovery.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      unawaited(widget.provider.crashRecovery.writeSnapshotNow());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class TractorNanbanApp extends StatelessWidget {

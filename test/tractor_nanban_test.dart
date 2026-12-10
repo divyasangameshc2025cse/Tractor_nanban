@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -126,14 +127,14 @@ void main() {
       final firstRec = await provider.recordTallyPayment(
         party: party,
         selectedWorks: billed,
-        paymentMethod: AppConstants.paymentMethodGPay,
+        paymentMethod: AppConstants.paymentMethodUpi,
         paymentDate: DateTime(2026, 12, 7),
         tallyBatchId: batchId,
       );
       final secondRec = await provider.recordTallyPayment(
         party: party,
         selectedWorks: billed,
-        paymentMethod: AppConstants.paymentMethodGPay,
+        paymentMethod: AppConstants.paymentMethodUpi,
         paymentDate: DateTime(2026, 12, 7),
         tallyBatchId: batchId,
       );
@@ -192,13 +193,13 @@ void main() {
       expect(invoice.totalAmountPaise, 175000);
       expect(provider.pendingAmountPaise, 175000);
 
-      // Verify GPay UPI settings + locked-amount QR URI + PDF generation
-      await provider.setGpaySettings(upiId: 'tractor@okaxis', payeeName: 'Tractor Nanban');
-      expect(provider.gpayUpiId, 'tractor@okaxis');
+      // Verify UPI settings + locked-amount QR URI + PDF generation
+      await provider.setUpiSettings(upiId: 'tractor@okaxis', payeeName: 'Tractor Nanban');
+      expect(provider.upiId, 'tractor@okaxis');
 
       final upiUri = PdfService.buildUpiPaymentUri(
-        upiId: provider.gpayUpiId,
-        payeeName: provider.gpayPayeeName,
+        upiId: provider.upiId,
+        payeeName: provider.upiPayeeName,
         amountPaise: invoice.totalAmountPaise,
         transactionRef: invoice.invoiceNumber,
         transactionNote: invoice.invoiceNumber,
@@ -224,8 +225,8 @@ void main() {
       final pdfBytes = await PdfService().buildInvoicePdf(
         invoice: invoice,
         items: items,
-        gpayUpiId: provider.gpayUpiId,
-        gpayPayeeName: provider.gpayPayeeName,
+        upiId: provider.upiId,
+        upiPayeeName: provider.upiPayeeName,
       );
       expect(pdfBytes.length, greaterThan(500));
 
@@ -238,8 +239,8 @@ void main() {
       final tamilPdfBytes = await PdfService().buildInvoicePdf(
         invoice: invoice,
         items: items,
-        gpayUpiId: provider.gpayUpiId,
-        gpayPayeeName: provider.gpayPayeeName,
+        upiId: provider.upiId,
+        upiPayeeName: provider.upiPayeeName,
         languageCode: 'ta',
       );
       expect(tamilPdfBytes.length, greaterThan(500));
@@ -342,7 +343,7 @@ void main() {
         await phoneA.recordPayment(
           invoice: inv,
           amountPaise: inv.totalAmountPaise,
-          paymentMethod: i.isEven ? AppConstants.paymentMethodCash : AppConstants.paymentMethodGPay,
+          paymentMethod: i.isEven ? AppConstants.paymentMethodCash : AppConstants.paymentMethodUpi,
           paymentDate: DateTime(2026, 12, 7),
         );
       }
@@ -416,6 +417,76 @@ void main() {
       expect(mergeSummary.skippedDuplicates['parties'], 5);
       expect(mergeSummary.skippedDuplicates['invoices'], 5);
       expect(mergeSummary.skippedDuplicates['payments'], expectedPaymentsCount);
+    });
+  });
+
+  group('Internal Fail-Safe Crash Recovery', () {
+    test('Automatically recovers wiped SQLite DB from internal SHA-256 JSON snapshot', () async {
+      final tempDir = await Directory.systemTemp.createTemp('tn_crash_rec_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+
+      SharedPreferences.setMockInitialValues({});
+      final prefs1 = await SharedPreferences.getInstance();
+      final db1 = DatabaseService(
+        customDbPath: inMemoryDatabasePath,
+        customFactory: databaseFactoryFfi,
+      );
+      final p1 = AppProvider(
+        db: db1,
+        settings: SettingsService(prefs1),
+        customRecoveryDirPath: tempDir.path,
+      );
+      await p1.initialize();
+
+      await p1.addImplement(name: '5 Kalapai', hourlyRatePaise: 100000);
+      await p1.addParty(name: 'Ram', reference: 'CBE');
+      await p1.addImplementWork(
+        partyId: p1.parties.first.id,
+        implement: p1.implementsList.first,
+        durationMinutes: 120,
+        workDate: DateTime(2026, 12, 9),
+      );
+      await p1.crashRecovery.writeSnapshotNow();
+      await db1.close();
+
+      // Simulate fresh/wiped DB after crash pointing to same internal recovery dir
+      final prefs2 = await SharedPreferences.getInstance();
+      final db2 = DatabaseService(
+        customDbPath: inMemoryDatabasePath,
+        customFactory: databaseFactoryFfi,
+      );
+      final p2 = AppProvider(
+        db: db2,
+        settings: SettingsService(prefs2),
+        customRecoveryDirPath: tempDir.path,
+      );
+      await p2.initialize();
+
+      expect(p2.implementsList.length, 1);
+      expect(p2.parties.length, 1);
+      expect(p2.workEntries.length, 1);
+      expect(p2.pendingAmountPaise, 200000);
+      expect(p2.notifications.any((n) => n.title == 'Auto-Recovered Data'), isTrue);
+
+      // Intentional clear must remove failsafe snapshots too
+      await p2.clearAllAppData();
+      await db2.close();
+
+      final db3 = DatabaseService(
+        customDbPath: inMemoryDatabasePath,
+        customFactory: databaseFactoryFfi,
+      );
+      final p3 = AppProvider(
+        db: db3,
+        settings: SettingsService(prefs2),
+        customRecoveryDirPath: tempDir.path,
+      );
+      await p3.initialize();
+      expect(p3.parties, isEmpty);
+      expect(p3.workEntries, isEmpty);
+      await db3.close();
     });
   });
 }

@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../core/constants/app_constants.dart';
 import '../core/l10n/app_strings.dart';
+import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/utils/id_generator.dart';
 import '../models/implement_model.dart';
@@ -11,6 +13,7 @@ import '../models/party_model.dart';
 import '../models/payment_model.dart';
 import '../models/work_model.dart';
 import '../services/backup_service.dart';
+import '../services/crash_recovery_service.dart';
 import '../services/database_service.dart';
 import '../services/restore_service.dart';
 import '../services/settings_service.dart';
@@ -34,16 +37,22 @@ class AppProvider extends ChangeNotifier {
   final SettingsService settings;
   late final BackupService backupService;
   late final RestoreService restoreService;
+  late final CrashRecoveryService crashRecovery;
 
   AppProvider({
     required this.db,
     required this.settings,
+    String? customRecoveryDirPath,
   }) {
     backupService = BackupService(databaseService: db, settingsService: settings);
     restoreService = RestoreService(
       databaseService: db,
       settingsService: settings,
       backupService: backupService,
+    );
+    crashRecovery = CrashRecoveryService(
+      databaseService: db,
+      customRecoveryDirPath: customRecoveryDirPath,
     );
   }
 
@@ -68,13 +77,20 @@ class AppProvider extends ChangeNotifier {
   List<PaymentModel> _payments = [];
   List<NotificationModel> _notifications = [];
 
+  // Precomputed O(1) lookup caches rebuilt once per refreshAll()
+  Map<String, List<WorkModel>> _worksByParty = {};
+  Map<String, List<InvoiceModel>> _invoicesByParty = {};
+  Map<String, int> _paidByInvoicePaise = {};
+  final Map<ChartFilter, List<ChartBucket>> _chartCache = {};
+  int _unreadNotificationsCount = 0;
+
   List<ImplementModel> get implementsList => _implements;
   List<PartyModel> get parties => _parties;
   List<WorkModel> get workEntries => _workEntries;
   List<InvoiceModel> get invoices => _invoices;
   List<PaymentModel> get payments => _payments;
   List<NotificationModel> get notifications => _notifications;
-  int get unreadNotificationsCount => _notifications.where((n) => !n.isRead).length;
+  int get unreadNotificationsCount => _unreadNotificationsCount;
 
   // Dashboard metrics
   int _totalAmountEarnedPaise = 0;
@@ -96,39 +112,51 @@ class AppProvider extends ChangeNotifier {
   String _dateFormat = 'dd/MM/yyyy';
   String? _lastBackupDate;
   String? _lastBackupFile;
-  String _gpayUpiId = '';
-  String _gpayPayeeName = AppConstants.appName;
+  String _upiId = '';
+  String _upiPayeeName = AppConstants.appName;
   String _upiRedirectUrl = AppConstants.defaultUpiRedirectUrl;
   String _languageCode = 'en';
   String _profileName = '';
   String _profileCompanyName = '';
   String _profileImagePath = '';
+  bool _hasProfileImageFile = false;
   bool _showProfileNameInPdf = false;
   bool _showProfileCompanyInPdf = false;
   bool _showProfilePhotoInPdf = false;
+  AppThemePreset _themePreset = AppThemePreset.classicGreen;
 
   bool get use24Hour => _use24Hour;
   String get dateFormat => _dateFormat;
   String? get lastBackupDate => _lastBackupDate;
   String? get lastBackupFile => _lastBackupFile;
-  String get gpayUpiId => _gpayUpiId;
-  String get gpayPayeeName => _gpayPayeeName;
+  String get upiId => _upiId;
+  String get upiPayeeName => _upiPayeeName;
   String get upiRedirectUrl => _upiRedirectUrl;
   String get languageCode => _languageCode;
   String get profileName => _profileName;
   String get profileCompanyName => _profileCompanyName;
   String get profileImagePath => _profileImagePath;
+  bool get hasProfileImageFile => _hasProfileImageFile;
   bool get showProfileNameInPdf => _showProfileNameInPdf;
   bool get showProfileCompanyInPdf => _showProfileCompanyInPdf;
   bool get showProfilePhotoInPdf => _showProfilePhotoInPdf;
+  AppThemePreset get themePreset => _themePreset;
   AppStrings get strings => AppStrings(_languageCode);
 
   Future<void> initialize() async {
     _isLoading = true;
     notifyListeners();
     try {
+      final recovered = await crashRecovery.verifyAndRecoverIfNeeded();
+      if (recovered) {
+        await addNotification(
+          title: 'Auto-Recovered Data',
+          message: 'Database was restored automatically from internal fail-safe backup.',
+          category: 'backup',
+        );
+      }
       await _loadSettings();
-      await refreshAll();
+      await refreshAll(scheduleRecoverySnapshot: false);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -136,34 +164,102 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> _loadSettings() async {
-    _use24Hour = await settings.getUse24Hour();
-    _dateFormat = await settings.getDateFormat();
-    _lastBackupDate = await settings.getLastBackupDate();
-    _lastBackupFile = await settings.getLastBackupFile();
-    _gpayUpiId = (await settings.getGpayUpiId()) ?? '';
-    _gpayPayeeName = await settings.getGpayPayeeName();
-    _upiRedirectUrl = await settings.getUpiRedirectUrl();
-    _languageCode = await settings.getLanguageCode();
-    _profileName = await settings.getProfileName();
-    _profileCompanyName = await settings.getProfileCompanyName();
-    _profileImagePath = await settings.getProfileImagePath();
-    _showProfileNameInPdf = await settings.getShowProfileNameInPdf();
-    _showProfileCompanyInPdf = await settings.getShowProfileCompanyInPdf();
-    _showProfilePhotoInPdf = await settings.getShowProfilePhotoInPdf();
+    final results = await Future.wait<dynamic>([
+      settings.getUse24Hour(),
+      settings.getDateFormat(),
+      settings.getLastBackupDate(),
+      settings.getLastBackupFile(),
+      settings.getUpiId(),
+      settings.getUpiPayeeName(),
+      settings.getUpiRedirectUrl(),
+      settings.getLanguageCode(),
+      settings.getProfileName(),
+      settings.getProfileCompanyName(),
+      settings.getProfileImagePath(),
+      settings.getShowProfileNameInPdf(),
+      settings.getShowProfileCompanyInPdf(),
+      settings.getShowProfilePhotoInPdf(),
+      settings.getThemePreset(),
+    ]);
+
+    _use24Hour = results[0] as bool;
+    _dateFormat = results[1] as String;
+    _lastBackupDate = results[2] as String?;
+    _lastBackupFile = results[3] as String?;
+    _upiId = (results[4] as String?) ?? '';
+    _upiPayeeName = results[5] as String;
+    _upiRedirectUrl = results[6] as String;
+    _languageCode = results[7] as String;
+    _profileName = results[8] as String;
+    _profileCompanyName = results[9] as String;
+    _profileImagePath = results[10] as String;
+    _showProfileNameInPdf = results[11] as bool;
+    _showProfileCompanyInPdf = results[12] as bool;
+    _showProfilePhotoInPdf = results[13] as bool;
+    _themePreset = AppThemePreset.fromId(results[14] as String);
+
+    _hasProfileImageFile =
+        _profileImagePath.isNotEmpty && await File(_profileImagePath).exists();
   }
 
-  Future<void> refreshAll() async {
-    _implements = await db.getImplements(activeOnly: true);
-    _parties = await db.getParties(includeArchived: false);
-    _workEntries = await db.getWorkEntries();
-    _invoices = await db.getInvoices();
-    _payments = await db.getPayments();
-    _notifications = await db.getNotifications();
+  Future<void> refreshAll({bool scheduleRecoverySnapshot = true}) async {
+    // Load all 6 tables in parallel and compute dashboard totals & O(1) maps in memory.
+    final results = await Future.wait<dynamic>([
+      db.getImplements(activeOnly: true),
+      db.getParties(includeArchived: false),
+      db.getWorkEntries(),
+      db.getInvoices(),
+      db.getPayments(),
+      db.getNotifications(),
+    ]);
 
-    _totalAmountEarnedPaise = await db.getTotalAmountEarnedPaise();
-    _totalInvoicedPaise = await db.getTotalInvoicedPaise();
-    _totalUnbilledWorkPaise = await db.getTotalUnbilledWorkPaise();
-    _totalRunTimeMinutes = await db.getTotalRunTimeMinutes();
+    _implements = results[0] as List<ImplementModel>;
+    _parties = results[1] as List<PartyModel>;
+    _workEntries = results[2] as List<WorkModel>;
+    _invoices = results[3] as List<InvoiceModel>;
+    _payments = results[4] as List<PaymentModel>;
+    _notifications = results[5] as List<NotificationModel>;
+
+    final worksByParty = <String, List<WorkModel>>{};
+    int unbilledWorkPaise = 0;
+    int runTimeMinutes = 0;
+    for (final w in _workEntries) {
+      worksByParty.putIfAbsent(w.partyId, () => []).add(w);
+      if (!w.isBilled) {
+        unbilledWorkPaise += w.totalAmountPaise;
+      }
+      if (w.isImplement) {
+        runTimeMinutes += w.durationMinutes ?? 0;
+      }
+    }
+    _worksByParty = worksByParty;
+    _totalUnbilledWorkPaise = unbilledWorkPaise;
+    _totalRunTimeMinutes = runTimeMinutes;
+
+    final invoicesByParty = <String, List<InvoiceModel>>{};
+    int invoicedPaise = 0;
+    for (final inv in _invoices) {
+      invoicesByParty.putIfAbsent(inv.partyId, () => []).add(inv);
+      invoicedPaise += inv.totalAmountPaise;
+    }
+    _invoicesByParty = invoicesByParty;
+    _totalInvoicedPaise = invoicedPaise;
+
+    final paidByInvoice = <String, int>{};
+    int earnedPaise = 0;
+    for (final p in _payments) {
+      paidByInvoice[p.invoiceId] = (paidByInvoice[p.invoiceId] ?? 0) + p.amountPaise;
+      earnedPaise += p.amountPaise;
+    }
+    _paidByInvoicePaise = paidByInvoice;
+    _totalAmountEarnedPaise = earnedPaise;
+
+    _unreadNotificationsCount = _notifications.where((n) => !n.isRead).length;
+    _chartCache.clear();
+
+    if (scheduleRecoverySnapshot) {
+      crashRecovery.scheduleSnapshot();
+    }
 
     notifyListeners();
   }
@@ -180,12 +276,16 @@ class AppProvider extends ChangeNotifier {
   // ---------------------------------------------------------------------------
 
   List<ChartBucket> getChartBuckets([DateTime? referenceNow]) {
+    if (referenceNow == null && _chartCache.containsKey(_chartFilter)) {
+      return _chartCache[_chartFilter]!;
+    }
     final now = referenceNow ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
+    late final List<ChartBucket> result;
     if (_chartFilter == ChartFilter.day) {
       // Last 7 days labeled by DD/MM
-      return List.generate(7, (i) {
+      result = List.generate(7, (i) {
         final day = today.subtract(Duration(days: 6 - i));
         return _computeBucketForDateRange(
           label: '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}',
@@ -197,7 +297,7 @@ class AppProvider extends ChangeNotifier {
       // Current week Mon -> Sun
       final monday = today.subtract(Duration(days: today.weekday - 1));
       const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return List.generate(7, (i) {
+      result = List.generate(7, (i) {
         final day = monday.add(Duration(days: i));
         return _computeBucketForDateRange(
           label: dayLabels[i],
@@ -208,7 +308,7 @@ class AppProvider extends ChangeNotifier {
     } else {
       // Last 6 months labeled by MMM
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return List.generate(6, (i) {
+      result = List.generate(6, (i) {
         final target = DateTime(now.year, now.month - (5 - i), 1);
         final start = DateTime(target.year, target.month, 1);
         final end = DateTime(target.year, target.month + 1, 0);
@@ -219,6 +319,11 @@ class AppProvider extends ChangeNotifier {
         );
       });
     }
+
+    if (referenceNow == null) {
+      _chartCache[_chartFilter] = result;
+    }
+    return result;
   }
 
   ChartBucket _computeBucketForDateRange({
@@ -321,15 +426,15 @@ class AppProvider extends ChangeNotifier {
   // ---------------------------------------------------------------------------
 
   List<WorkModel> worksForParty(String partyId) {
-    return _workEntries.where((w) => w.partyId == partyId).toList();
+    return _worksByParty[partyId] ?? const [];
   }
 
   List<WorkModel> unbilledWorksForParty(String partyId) {
-    return _workEntries.where((w) => w.partyId == partyId && !w.isBilled).toList();
+    return (_worksByParty[partyId] ?? const []).where((w) => !w.isBilled).toList();
   }
 
   List<WorkModel> billedWorksForParty(String partyId) {
-    return _workEntries.where((w) => w.partyId == partyId && w.isBilled).toList();
+    return (_worksByParty[partyId] ?? const []).where((w) => w.isBilled).toList();
   }
 
   Future<void> addImplementWork({
@@ -420,9 +525,7 @@ class AppProvider extends ChangeNotifier {
   Future<List<InvoiceItemModel>> getInvoiceItems(String invoiceId) => db.getInvoiceItems(invoiceId);
 
   int getPaidAmountForInvoiceSync(String invoiceId) {
-    return _payments
-        .where((p) => p.invoiceId == invoiceId)
-        .fold<int>(0, (sum, p) => sum + p.amountPaise);
+    return _paidByInvoicePaise[invoiceId] ?? 0;
   }
 
   int getRemainingBalanceForInvoiceSync(InvoiceModel invoice) {
@@ -431,7 +534,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   List<InvoiceModel> invoicesForParty(String partyId) {
-    return _invoices.where((i) => i.partyId == partyId).toList();
+    return _invoicesByParty[partyId] ?? const [];
   }
 
   // ---------------------------------------------------------------------------
@@ -532,7 +635,7 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setGpaySettings({
+  Future<void> setUpiSettings({
     required String upiId,
     required String payeeName,
     String? redirectUrl,
@@ -542,11 +645,11 @@ class AppProvider extends ChangeNotifier {
     final cleanRedirect = (redirectUrl == null || redirectUrl.trim().isEmpty)
         ? AppConstants.defaultUpiRedirectUrl
         : redirectUrl.trim();
-    await settings.setGpayUpiId(cleanUpi);
-    await settings.setGpayPayeeName(cleanName);
+    await settings.setUpiId(cleanUpi);
+    await settings.setUpiPayeeName(cleanName);
     await settings.setUpiRedirectUrl(cleanRedirect);
-    _gpayUpiId = cleanUpi;
-    _gpayPayeeName = cleanName;
+    _upiId = cleanUpi;
+    _upiPayeeName = cleanName;
     _upiRedirectUrl = cleanRedirect;
     notifyListeners();
   }
@@ -572,6 +675,7 @@ class AppProvider extends ChangeNotifier {
     _profileName = cleanName;
     _profileCompanyName = cleanCompany;
     _profileImagePath = cleanImg;
+    _hasProfileImageFile = cleanImg.isNotEmpty && await File(cleanImg).exists();
     notifyListeners();
   }
 
@@ -593,6 +697,12 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setThemePreset(AppThemePreset preset) async {
+    await settings.setThemePreset(preset.id);
+    _themePreset = preset;
+    notifyListeners();
+  }
+
   Future<void> updateLastBackupInfo(String isoDate, String fileName) async {
     await settings.setLastBackupInfo(isoDate, fileName);
     _lastBackupDate = isoDate;
@@ -607,7 +717,8 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> clearAllAppData() async {
     await db.clearAllData();
-    await refreshAll();
+    await crashRecovery.clearSnapshots();
+    await refreshAll(scheduleRecoverySnapshot: false);
   }
 
   String _toIsoDateOnly(DateTime dt) {

@@ -183,42 +183,56 @@ class _ImplementsScreenState extends State<ImplementsScreen> {
               children: [
                 // Header row
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      s.implementsTitle,
-                      style: const TextStyle(
-                        color: AppColors.primaryGreen,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          s.implementsTitle,
+                          style: const TextStyle(
+                            color: AppColors.primaryGreen,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    Material(
-                      color: AppColors.lightGreen,
-                      elevation: 2,
-                      borderRadius: BorderRadius.circular(10),
-                      child: InkWell(
+                    const SizedBox(width: 10),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.55,
+                      ),
+                      child: Material(
+                        color: AppColors.lightGreen,
+                        elevation: 2,
                         borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          setState(() {
-                            _showAddForm = !_showAddForm;
-                            if (_showAddForm) {
-                              _nameController.clear();
-                              _rateController.clear();
-                              _nameFocus.requestFocus();
-                            } else {
-                              FocusScope.of(context).unfocus();
-                            }
-                          });
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          child: Text(
-                            _showAddForm ? 'Close' : s.addImplement,
-                            style: const TextStyle(
-                              color: AppColors.primaryText,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.5,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            setState(() {
+                              _showAddForm = !_showAddForm;
+                              if (_showAddForm) {
+                                _nameController.clear();
+                                _rateController.clear();
+                                _nameFocus.requestFocus();
+                              } else {
+                                FocusScope.of(context).unfocus();
+                              }
+                            });
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _showAddForm ? s.close : s.addImplement,
+                                style: const TextStyle(
+                                  color: AppColors.primaryText,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),

@@ -14,16 +14,7 @@ class InvoiceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppProvider>().strings;
     return Scaffold(
-      appBar: CustomAppBar(
-        trailing: IconButton(
-          icon: const Icon(Icons.receipt_long_rounded, color: Colors.white),
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const HistoryReportScreen()),
-            );
-          },
-        ),
-      ),
+      appBar: const CustomAppBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -39,7 +30,7 @@ class InvoiceScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             _InvoiceOptionCard(
-              backgroundColor: AppColors.lightGreen,
+              backgroundColor: Colors.white,
               iconBgColor: AppColors.primaryGreen,
               icon: Icons.groups_rounded,
               title: s.partyBill,
@@ -52,8 +43,8 @@ class InvoiceScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             _InvoiceOptionCard(
-              backgroundColor: AppColors.historyCardBg,
-              iconBgColor: AppColors.historyIconBg,
+              backgroundColor: Colors.white,
+              iconBgColor: AppColors.primaryGreen,
               icon: Icons.history_rounded,
               title: s.historyReport,
               subtitle: s.historyReportSub,
@@ -70,7 +61,6 @@ class InvoiceScreen extends StatelessWidget {
               icon: Icons.fact_check_rounded,
               title: s.tallyTitle,
               subtitle: s.tallySub,
-              borderColor: AppColors.borderLight,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const TallyPartyScreen()),
@@ -90,7 +80,6 @@ class _InvoiceOptionCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color? borderColor;
   final VoidCallback onTap;
 
   const _InvoiceOptionCard({
@@ -99,7 +88,6 @@ class _InvoiceOptionCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.borderColor,
     required this.onTap,
   });
 
@@ -115,12 +103,10 @@ class _InvoiceOptionCard extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          decoration: borderColor != null
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: borderColor!),
-                )
-              : null,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.borderLight),
+          ),
           child: Row(
             children: [
               CircleAvatar(

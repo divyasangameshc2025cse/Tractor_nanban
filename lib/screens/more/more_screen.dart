@@ -17,16 +17,7 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(
-        trailing: IconButton(
-          icon: const Icon(Icons.receipt_long_rounded, color: Colors.white),
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PaymentStatusScreen()),
-            );
-          },
-        ),
-      ),
+      appBar: const CustomAppBar(),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
           final s = provider.strings;
@@ -49,7 +40,6 @@ class MoreScreen extends StatelessWidget {
                   icon: Icons.credit_card_rounded,
                   title: s.paymentStatus,
                   subtitle: s.paymentStatusSub,
-                  highlight: true,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const PaymentStatusScreen(),
@@ -73,8 +63,8 @@ class MoreScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 _MoreMenuCard(
                   icon: Icons.person_rounded,
-                  title: 'Profile',
-                  subtitle: 'Name, company & photo for invoices',
+                  title: s.profileTitle,
+                  subtitle: s.profileSub,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   ),
@@ -121,7 +111,6 @@ class _MoreMenuCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final bool highlight;
   final int badgeCount;
   final VoidCallback onTap;
 
@@ -129,7 +118,6 @@ class _MoreMenuCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.highlight = false,
     this.badgeCount = 0,
     required this.onTap,
   });
@@ -137,7 +125,7 @@ class _MoreMenuCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: highlight ? AppColors.lightGreen : Colors.white,
+      color: Colors.white,
       elevation: 1.5,
       shadowColor: AppColors.shadowColor,
       borderRadius: BorderRadius.circular(14),

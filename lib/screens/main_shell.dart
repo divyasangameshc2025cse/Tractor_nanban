@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_theme.dart';
 import '../providers/app_provider.dart';
 import '../widgets/custom_bottom_navigation.dart';
 import 'home/home_screen.dart';
@@ -21,8 +22,10 @@ class _MainShellState extends State<MainShell> {
     5,
     (_) => GlobalKey<NavigatorState>(),
   );
+  final Set<int> _visitedTabs = {0};
 
   void _onTabTapped(int index, AppProvider provider) {
+    _visitedTabs.add(index);
     if (provider.currentTabIndex == index) {
       // Pop back to root of the current tab when tapping the active tab
       _navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
@@ -51,30 +54,43 @@ class _MainShellState extends State<MainShell> {
             }
           },
           child: Scaffold(
-            body: IndexedStack(
-              index: currentIndex,
-              children: [
-                _TabNavigator(
-                  navigatorKey: _navigatorKeys[0],
-                  root: const HomeScreen(),
-                ),
-                _TabNavigator(
-                  navigatorKey: _navigatorKeys[1],
-                  root: const ImplementsScreen(),
-                ),
-                _TabNavigator(
-                  navigatorKey: _navigatorKeys[2],
-                  root: const PartyScreen(),
-                ),
-                _TabNavigator(
-                  navigatorKey: _navigatorKeys[3],
-                  root: const InvoiceScreen(),
-                ),
-                _TabNavigator(
-                  navigatorKey: _navigatorKeys[4],
-                  root: const MoreScreen(),
-                ),
-              ],
+            body: Container(
+              decoration: BoxDecoration(
+                gradient: Theme.of(context).extension<AppVisualStyle>()?.backgroundGradient,
+              ),
+              child: IndexedStack(
+                index: currentIndex,
+                children: [
+                  _TabNavigator(
+                    navigatorKey: _navigatorKeys[0],
+                    root: const HomeScreen(),
+                  ),
+                  (_visitedTabs.contains(1) || currentIndex == 1)
+                      ? _TabNavigator(
+                          navigatorKey: _navigatorKeys[1],
+                          root: const ImplementsScreen(),
+                        )
+                      : const SizedBox.shrink(),
+                  (_visitedTabs.contains(2) || currentIndex == 2)
+                      ? _TabNavigator(
+                          navigatorKey: _navigatorKeys[2],
+                          root: const PartyScreen(),
+                        )
+                      : const SizedBox.shrink(),
+                  (_visitedTabs.contains(3) || currentIndex == 3)
+                      ? _TabNavigator(
+                          navigatorKey: _navigatorKeys[3],
+                          root: const InvoiceScreen(),
+                        )
+                      : const SizedBox.shrink(),
+                  (_visitedTabs.contains(4) || currentIndex == 4)
+                      ? _TabNavigator(
+                          navigatorKey: _navigatorKeys[4],
+                          root: const MoreScreen(),
+                        )
+                      : const SizedBox.shrink(),
+                ],
+              ),
             ),
             bottomNavigationBar: CustomBottomNavigation(
               currentIndex: currentIndex,

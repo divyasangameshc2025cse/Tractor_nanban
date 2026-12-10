@@ -14,32 +14,33 @@ class TallyPartyScreen extends StatelessWidget {
       appBar: const CustomAppBar(showBackButton: true),
       body: Consumer<AppProvider>(
         builder: (context, provider, _) {
+          final s = provider.strings;
           final parties = provider.parties;
           return Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Tally',
-                  style: TextStyle(
+                Text(
+                  s.tallyTitle,
+                  style: const TextStyle(
                     color: AppColors.primaryGreen,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Select a party to review billed works & confirm payments',
-                  style: TextStyle(color: AppColors.secondaryText, fontSize: 13.5),
+                Text(
+                  s.tallySelectPartySub,
+                  style: const TextStyle(color: AppColors.secondaryText, fontSize: 13.5),
                 ),
                 const SizedBox(height: 14),
                 Expanded(
                   child: parties.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Text(
-                            'No parties available.',
-                            style: TextStyle(color: AppColors.secondaryText),
+                            s.noPartiesAvailable,
+                            style: const TextStyle(color: AppColors.secondaryText),
                           ),
                         )
                       : ListView.separated(
@@ -53,7 +54,7 @@ class TallyPartyScreen extends StatelessWidget {
                                 .length;
 
                             return Material(
-                              color: index == 0 ? AppColors.lightGreen : Colors.white,
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10),
@@ -84,7 +85,7 @@ class TallyPartyScreen extends StatelessWidget {
                                       ),
                                       if (untalliedBillsCount > 0)
                                         Text(
-                                          '$untalliedBillsCount ${untalliedBillsCount == 1 ? 'bill' : 'bills'} due',
+                                          '$untalliedBillsCount ${untalliedBillsCount == 1 ? s.billDue : s.billsDue}',
                                           style: const TextStyle(
                                             fontSize: 12.5,
                                             color: AppColors.pendingRed,
@@ -92,9 +93,9 @@ class TallyPartyScreen extends StatelessWidget {
                                           ),
                                         )
                                       else if (provider.invoicesForParty(party.id).isNotEmpty)
-                                        const Text(
-                                          'All tallied',
-                                          style: TextStyle(
+                                        Text(
+                                          s.allTallied,
+                                          style: const TextStyle(
                                             fontSize: 12.5,
                                             color: AppColors.earningsGreen,
                                             fontWeight: FontWeight.w600,
